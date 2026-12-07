@@ -15,6 +15,7 @@ The character mappings follow [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1
 - Generate tone and silence timing segments from text at a configurable speed, including explicitly configured Farnsworth spacing.
 - Generate mono, 16-bit PCM WAV audio without runtime dependencies.
 - Parse mono or stereo integer PCM WAV into normalized, interleaved samples.
+- Optionally decode MP3 into PCM and Morse in Node.js or browsers using a separate adapter.
 - Analyze PCM energy to identify tone and silence intervals.
 - Detect Morse timing from signal intervals when the WPM is known.
 - Decode clean PCM WAV audio to Morse and text when the WPM is known.
@@ -307,7 +308,7 @@ node examples/node-decode-wav.mjs input.wav 20
 
 The positional arguments are the file path, required WPM, optional window duration in milliseconds, optional threshold ratio, and optional timing tolerance. To try the browser example, start the local HTTP server described above and open [http://127.0.0.1:8000/examples/browser-decode-wav.html](http://127.0.0.1:8000/examples/browser-decode-wav.html). The file is read locally; this example limits files to 20 MiB, but that limit is not imposed by the core API.
 
-Decoding requires known timing and clean signals. `decodeWav()` does not automatically estimate speed or Farnsworth spacing. Automatic frequency detection or filtering in this pipeline, speech recognition, microphone input, and MP3 are not supported.
+Decoding requires known timing and clean signals. `decodeWav()` does not automatically estimate speed or Farnsworth spacing. Automatic frequency detection or filtering in this pipeline, speech recognition, and microphone input are not supported. For MP3 input, use the optional adapter described below.
 
 ### `estimateMorseWpm(segments: readonly MorseSignalSegment[], options?: MorseWpmEstimateOptions): MorseWpmEstimateResult`
 
@@ -446,11 +447,31 @@ if (frequency.status === 'estimated') {
 
 Choose a known appropriate WPM; ambiguous or unsuccessful frequency estimates require caller handling. Filtering is not automatically applied by `decodeWavAuto()`.
 
+### Optional MP3 adapter
+
+MP3 input is available through the separate `morse-code-toolkit/mp3`, `/mp3/node`, and `/mp3/browser` entry points. The Node entry uses the synchronous WASM decoder behind an asynchronous API; the browser entry runs decoding in a Web Worker. The generic entry selects the browser entry when the bundler enables the `browser` condition and otherwise selects Node. The core entry point does not import the optional decoder. Install [`mpg123-decoder`](https://www.npmjs.com/package/mpg123-decoder) separately (`npm install mpg123-decoder`). It is a WASM-based MPEG decoder; no native executable is required. This project is private and is not published to npm.
+
+```ts
+import { decodeMp3, decodeMp3Morse, decodeMp3Auto } from 'morse-code-toolkit/mp3/node';
+
+// bytes is a Uint8Array containing an MP3 file.
+const pcm = await decodeMp3(bytes);
+const manual = await decodeMp3Morse(bytes, { wpm: 20, effectiveWpm: 10 });
+const automatic = await decodeMp3Auto(bytes); // standard timing only
+console.log(pcm.sampleRate, manual.text, automatic.status);
+```
+
+`decodeMp3()` returns interleaved normalized `Float32Array` samples in the existing `WavAudioData` shape. The decoder returns **two channels even for mono input**; `bitsPerSample: 32` describes the resulting float representation, not the original lossy MP3's bit depth. Out-of-range PCM peaks are clipped to [-1, 1]. `decodeMp3Morse()` reuses the manual PCM pipeline and accepts the same known WPM and optional Farnsworth settings as `decodeWav()`. `decodeMp3Auto()` reuses the standard-timing automatic pipeline and may return ambiguity; it does not infer Farnsworth timing or apply filtering automatically.
+
+Optional `Mp3Limits` arguments set `maxInputBytes` (default 16 MiB) and `maxFrames` (default 4,000,000); empty input, invalid limits, invalid headers, reported decoding errors, and exceeded limits throw. The adapter requires an MPEG Layer III header directly after an optional ID3v2 tag, and rejects free-format bitrates. Damaged files can sometimes yield partial audio without a decoder-reported error. MP3 coding artifacts and noise may affect Morse segmentation; correct text is not guaranteed. The complete compressed input and decoded PCM remain in memory. The Node adapter performs synchronous WASM decoding on the calling thread after initialization. The browser adapter decodes in a Web Worker and yields during PCM interleaving; subsequent Morse analysis runs on the main thread and can still cause delays. The browser Worker uses a blob URL; restrictive Content Security Policy or missing Web Worker/WebAssembly support can prevent initialization. Worker operations have a 30-second timeout. Sample-rate changes inside a stream are not reliably supported.
+
+The optional package is MIT-licensed, but its bundled `libmpg123` has its own [LGPL 2.1 license](https://www.mpg123.de/); see [third-party notices](THIRD_PARTY_NOTICES.md) and assess the decoder's complete notices and distribution obligations before shipping it. See [Node.js example](examples/node-mp3.mjs) (`node examples/node-mp3.mjs input.mp3 20`) and [browser example](examples/browser-mp3.html). Build first; serve the repository over HTTP for the browser example so its local import map can load the installed package. Bundled applications should resolve the optional dependency with their bundler.
+
 ## Current limitations
 
 - The core library does not provide a dedicated browser playback API. The browser example uses native HTML audio controls to play generated WAV files.
 - `decodeWav()` requires known WPM. `decodeWavAuto()` estimates speed but can return ambiguity; both work best with clean signals and do not automatically apply the standalone filter. Farnsworth decoding requires explicit speeds and uses `decodeWav()`, not `decodeWavAuto()`.
-- WAV parsing does not support compressed WAV, IEEE float PCM, WAVE_FORMAT_EXTENSIBLE, or MP3.
+- WAV parsing does not support compressed WAV, IEEE float PCM, WAVE_FORMAT_EXTENSIBLE, or MP3; MP3 input is handled by the optional adapter. MP3 encoding, OGG, FLAC, and AAC adapters are not implemented.
 - Only the character set listed above is supported; unsupported characters cause an error.
 - Character boundaries must be explicit in Morse input. Decoding does not preserve case or the multiplication-sign alias.
 - The package currently provides an ESM entry point, not a CommonJS entry point.
@@ -470,7 +491,7 @@ The following capabilities are implemented:
 
 General adaptive or irregular timing recovery and automatic Farnsworth timing recognition are deferred to a future version. Neither is required for v1.0.0.
 
-The v1.0.0 plan includes MP3 and other audio-format adapters, subject to implementation and validation, followed by final API, compatibility, documentation, and package-release checks. No public v0.1.0 beta is planned.
+The v1.0.0 plan includes final API, compatibility, documentation, and package-release checks. Other audio-format adapters remain future work. No public v0.1.0 beta is planned.
 
 ## License
 

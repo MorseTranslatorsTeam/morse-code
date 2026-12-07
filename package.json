@@ -10,10 +10,25 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./mp3": {
+      "types": "./dist/adapters/mp3/index.d.ts",
+      "browser": "./dist/adapters/mp3/browser.js",
+      "import": "./dist/adapters/mp3/index.js"
+    },
+    "./mp3/node": {
+      "types": "./dist/adapters/mp3/index.d.ts",
+      "import": "./dist/adapters/mp3/index.js"
+    },
+    "./mp3/browser": {
+      "types": "./dist/adapters/mp3/browser.d.ts",
+      "import": "./dist/adapters/mp3/browser.js"
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "THIRD_PARTY_NOTICES.md",
+    "third-party/mpg123-COPYING.txt"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -26,7 +41,16 @@
   },
   "license": "MIT",
   "devDependencies": {
+    "mpg123-decoder": "1.0.3",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "mpg123-decoder": "^1.0.3"
+  },
+  "peerDependenciesMeta": {
+    "mpg123-decoder": {
+      "optional": true
+    }
   }
 }

@@ -3,12 +3,18 @@ import { isValidMorse } from '../../validate.js';
 import { analyzeMorseSignal } from '../analyzer/index.js';
 import { estimateMorseWpm } from '../estimator/index.js';
 import { parseWav } from '../parser/index.js';
-import type { MorseAutoDecodeCandidate, MorseAutoDecodeOptions, MorseAutoDecodeResult, MorseWpmCandidate } from '../types.js';
+import type { MorseAutoDecodeCandidate, MorseAutoDecodeOptions, MorseAutoDecodeResult, MorseWpmCandidate, WavAudioData } from '../types.js';
 
 /** Decode clean integer PCM WAV without guessing between feasible speeds. */
 export function decodeWavAuto(input: Uint8Array, options: MorseAutoDecodeOptions = {}): MorseAutoDecodeResult {
   if (!options || typeof options !== 'object') throw new TypeError('Automatic decoding options must be an object');
   const audio = parseWav(input);
+  return decodePcmAuto(audio, options);
+}
+
+/** Internal PCM pipeline shared by audio adapters. */
+export function decodePcmAuto(audio: WavAudioData, options: MorseAutoDecodeOptions = {}): MorseAutoDecodeResult {
+  if (!options || typeof options !== 'object') throw new TypeError('Automatic decoding options must be an object');
   const signal = analyzeMorseSignal(audio, options);
   const estimate = estimateMorseWpm(signal.segments, { ...options, tolerance: options.tolerance === undefined ? 0.25 : options.tolerance });
   const metadata = { durationMs: signal.totalDurationMs, sampleRate: audio.sampleRate, channels: audio.channels };

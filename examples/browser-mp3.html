@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Morse MP3 decoder example</title>
+  <script type="importmap">
+  {"imports":{"mpg123-decoder":"../node_modules/mpg123-decoder/index.js","@wasm-audio-decoders/common":"../node_modules/@wasm-audio-decoders/common/index.js","@eshaz/web-worker":"../node_modules/@eshaz/web-worker/browser.js","simple-yenc":"../node_modules/simple-yenc/dist/esm.js"}}
+  </script>
+</head>
+<body>
+  <h1>Morse MP3 decoder</h1>
+  <label>MP3 file <input id="file" type="file" accept="audio/mpeg,.mp3"></label>
+  <label>Character WPM <input id="wpm" type="number" min="1" value="20"></label>
+  <label>Effective WPM (optional) <input id="effective" type="number" min="1"></label>
+  <button id="decode">Decode</button>
+  <p id="result" role="status"></p>
+  <script type="module">
+    import { decodeMp3Morse } from '../dist/adapters/mp3/browser.js';
+    const file = document.querySelector('#file'), result = document.querySelector('#result');
+    document.querySelector('#decode').addEventListener('click', async () => {
+      try {
+        const selected = file.files[0];
+        if (!selected) throw new Error('Choose an MP3 file.');
+        if (selected.size > 16 * 1024 * 1024) throw new Error('The file exceeds 16 MiB.');
+        result.textContent = 'Decoding…';
+        const wpm = Number(document.querySelector('#wpm').value);
+        const effective = document.querySelector('#effective').value;
+        const options = effective ? { wpm, effectiveWpm: Number(effective) } : { wpm };
+        const decoded = await decodeMp3Morse(new Uint8Array(await selected.arrayBuffer()), options);
+        result.textContent = `${decoded.text} (${decoded.morse})`;
+      } catch (error) { result.textContent = error instanceof Error ? error.message : String(error); }
+    });
+  </script>
+</body>
+</html>
