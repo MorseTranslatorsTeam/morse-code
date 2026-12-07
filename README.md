@@ -1,6 +1,6 @@
 # Morse Code Toolkit
 
-A lightweight TypeScript toolkit with zero runtime dependencies for encoding and decoding text as International Morse code. It also provides character lookup, normalization, and validation utilities for JavaScript and TypeScript projects.
+A lightweight TypeScript toolkit with zero runtime dependencies for encoding and decoding text as International Morse code. It also provides character lookup, normalization, validation, and Morse timing generation for JavaScript and TypeScript projects.
 
 **Official website:** [morsetranslators.com](https://morsetranslators.com/)
 
@@ -12,6 +12,7 @@ The character mappings follow [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1
 - Support letters, digits, É, and common punctuation.
 - Normalize whitespace and common alternative dot and dash symbols.
 - Validate Morse syntax and look up character mappings.
+- Generate tone and silence timing segments from text at a configurable speed.
 - Report unsupported text and malformed Morse rather than silently dropping data.
 - Use the core without runtime dependencies.
 
@@ -86,7 +87,7 @@ decode('··· / −−− / •••');         // S O S
 
 ## API
 
-All functions and the `MorseAlphabet` type are exported from the public entry point.
+All functions and public types are exported from the public entry point.
 
 ### `encode(text: string): string`
 
@@ -146,9 +147,47 @@ Trims and collapses whitespace in plain text. It does not check whether the text
 
 Normalizes alternative Morse symbols, whitespace, and `/` spacing as described above. Use `isValidMorse()` separately to check the result.
 
+### `createMorseTiming(text: string, options?: MorseTimingOptions): MorseTimingResult`
+
+Converts ordinary text to a sequence of tone and silence segments using the existing encoder. The optional `wpm` defaults to 20 and must be a finite number greater than zero; fractional values are supported. A timing unit lasts `1200 / wpm` milliseconds, using the conventional PARIS reference.
+
+| Element | Units |
+| --- | ---: |
+| Dot | 1 |
+| Dash | 3 |
+| Gap between elements in a character | 1 |
+| Gap between characters | 3 |
+| Gap between words | 7 |
+
+The sequence has no leading or trailing silence. Empty or whitespace-only input returns an empty `segments` array and a total duration of zero. Unsupported text, invalid WPM, and values whose durations exceed JavaScript's numeric range throw `RangeError`. Durations use floating-point arithmetic and are not rounded.
+
+The PARIS speed reference counts 50 units, including the seven-unit gap after the word. Since this function omits trailing silence, `PARIS` alone produces 43 units.
+
+```ts
+import { createMorseTiming, type MorseTimingResult } from './dist/index.js';
+
+const timing: MorseTimingResult = createMorseTiming('A', { wpm: 20 });
+console.log(timing.unitDurationMs);  // 60
+console.log(timing.totalDurationMs); // 300
+console.log(timing.segments);
+// [
+//   { type: 'tone', units: 1, durationMs: 60 },
+//   { type: 'silence', units: 1, durationMs: 60 },
+//   { type: 'tone', units: 3, durationMs: 180 }
+// ]
+```
+
+The exported timing types are:
+
+- `MorseTimingOptions`: optional `wpm: number`.
+- `MorseTimingSegment`: `type` (`'tone'` or `'silence'`), `units`, and `durationMs`.
+- `MorseTimingResult`: `wpm`, `unitDurationMs`, `totalDurationMs`, and an array of `segments`.
+
+For a longer example, see [`examples/audio-timing.ts`](examples/audio-timing.ts). Timing data does not itself contain audio samples.
+
 ## Error handling
 
-`encode()` and `decode()` throw `RangeError` for unsupported or malformed content. `getMorseCode()` returns `undefined` for an unsupported lookup, while `isValidMorse()` returns `false` for invalid Morse.
+`encode()` and `decode()` throw `RangeError` for unsupported or malformed content. `createMorseTiming()` throws `RangeError` for unsupported text or invalid or unrepresentable timing. `getMorseCode()` returns `undefined` for an unsupported lookup, while `isValidMorse()` returns `false` for invalid Morse.
 
 ```js
 try {
@@ -175,7 +214,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 
 ## Current limitations
 
-- Audio generation and audio decoding are not implemented.
+- WAV waveform generation, audio playback, audio decoding, and Farnsworth timing are not implemented.
 - Only the character set listed above is supported; unsupported characters cause an error.
 - Character boundaries must be explicit in Morse input. Decoding does not preserve case or the multiplication-sign alias.
 - The package currently provides an ESM entry point, not a CommonJS entry point.
@@ -184,7 +223,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 
 ## Roadmap
 
-Potential future work includes audio generation, audio decoding, expanded compatibility testing, and preparation for an npm release. These features are not part of the current implementation.
+Text conversion, lookup, validation, and timing generation are implemented. Potential future work includes WAV generation, playback examples, audio decoding, Farnsworth timing, expanded compatibility testing, and preparation for an npm release. These future features are not part of the current implementation.
 
 ## License
 
