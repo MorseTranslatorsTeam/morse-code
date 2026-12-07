@@ -8,3 +8,5 @@ export { createMorseTiming, generateWav } from './audio/index.js';
 export type { MorseTimingOptions, MorseTimingResult, MorseTimingSegment, MorseWavOptions } from './audio/index.js';
 export { parseWav } from './audio/index.js';
 export type { WavAudioData } from './audio/index.js';
+export { analyzeMorseSignal } from './audio/index.js';
+export type { MorseSignalOptions, MorseSignalResult, MorseSignalSegment } from './audio/index.js';

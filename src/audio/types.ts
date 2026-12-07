@@ -38,3 +38,27 @@ export interface WavAudioData {
   frameCount: number;
   samples: Float32Array;
 }
+
+/** Non-overlapping RMS window duration and relative peak threshold. */
+export interface MorseSignalOptions {
+  windowMs?: number;
+  thresholdRatio?: number;
+}
+
+/** Frame indices use an inclusive start and exclusive end. */
+export interface MorseSignalSegment {
+  type: 'tone' | 'silence';
+  startSample: number;
+  endSample: number;
+  startMs: number;
+  endMs: number;
+  durationMs: number;
+}
+
+export interface MorseSignalResult {
+  sampleRate: number;
+  totalDurationMs: number;
+  peakRms: number;
+  threshold: number;
+  segments: MorseSignalSegment[];
+}

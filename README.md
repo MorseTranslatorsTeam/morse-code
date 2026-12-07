@@ -15,6 +15,7 @@ The character mappings follow [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1
 - Generate tone and silence timing segments from text at a configurable speed.
 - Generate mono, 16-bit PCM WAV audio without runtime dependencies.
 - Parse mono or stereo integer PCM WAV into normalized, interleaved samples.
+- Analyze PCM energy to identify tone and silence intervals.
 - Report unsupported text and malformed Morse rather than silently dropping data.
 - Use the core without runtime dependencies.
 
@@ -219,6 +220,23 @@ console.log(audio.sampleRate, audio.channels, audio.frameCount);
 console.log(audio.samples[0]);
 ```
 
+### `analyzeMorseSignal(audio: WavAudioData, options?: MorseSignalOptions): MorseSignalResult`
+
+Classifies non-overlapping windows of normalized PCM into tone and silence intervals. `audio.samples` must be a `Float32Array` of finite values in `[-1, 1]`, interleaved by frame for stereo. The sample rate must be a positive integer, channels must be 1 or 2, and `samples.length` must equal `frameCount * channels` for a nonnegative integer frame count.
+
+`MorseSignalOptions` provides `windowMs` (default 5, finite and positive) and `thresholdRatio` (default 0.2, finite and in `(0, 1]`). Window length is rounded to the nearest frame, with a minimum of one. The analyzer computes RMS across all channel samples per window, including the actual length of the final partial window. It classifies nonzero RMS values at or above `peakRms * thresholdRatio` as tone; an all-zero input is silence. Stereo energy is calculated before combining channels, so opposite phases do not cancel.
+
+`MorseSignalResult` contains `sampleRate`, `totalDurationMs`, `peakRms`, `threshold`, and `segments`. Each `MorseSignalSegment` provides `type`, `startSample`, `endSample`, `startMs`, `endMs`, and `durationMs`. Sample positions are frame indices with an inclusive start and exclusive end. Adjacent windows of the same type are merged; leading and trailing silence are preserved. Empty input returns no segments and zero duration. Invalid inputs or options throw `TypeError` or `RangeError`.
+
+```ts
+import { generateWav, parseWav, analyzeMorseSignal } from './dist/index.js';
+
+const analysis = analyzeMorseSignal(parseWav(generateWav('A')), { windowMs: 5 });
+console.log(analysis.segments); // tone, silence, tone intervals, in frame positions and milliseconds
+```
+
+This is an energy-based analyzer for clean signals, not a Morse decoder. Boundaries have window-level resolution and can be affected by tone fades. Noise and speech may also be classified as tone; noise filtering, frequency identification, WPM detection, dot/dash recognition, and audio-to-text decoding are not implemented.
+
 ### WAV examples
 
 Build the project first with `npm ci` and `npm run build`. To generate a file with Node.js, run from the repository root:
@@ -277,7 +295,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 
 ## Roadmap
 
-Text conversion, lookup, validation, timing generation, PCM WAV generation and parsing, and Node.js and browser examples are implemented. Potential future work includes audio signal detection and decoding, Farnsworth timing, expanded compatibility testing, and preparation for an npm release. These future features are not part of the current implementation.
+Text conversion, lookup, validation, timing generation, PCM WAV generation and parsing, energy-based signal analysis, and Node.js and browser examples are implemented. Potential future work includes Morse detection and audio decoding, noise handling, Farnsworth timing, expanded compatibility testing, and preparation for an npm release. These future features are not part of the current implementation.
 
 ## License
 
