@@ -1,6 +1,6 @@
 # Morse Code Toolkit
 
-A lightweight TypeScript toolkit with zero runtime dependencies for encoding and decoding text as International Morse code. It also provides character lookup, normalization, validation, and Morse timing generation for JavaScript and TypeScript projects.
+A lightweight TypeScript toolkit with zero runtime dependencies for International Morse code text encoding and decoding, WAV audio generation, and WAV PCM parsing. It also provides character lookup, normalization, validation, and timing utilities for JavaScript and TypeScript projects.
 
 **Official website:** [morsetranslators.com](https://morsetranslators.com/)
 
@@ -14,6 +14,7 @@ The character mappings follow [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1
 - Validate Morse syntax and look up character mappings.
 - Generate tone and silence timing segments from text at a configurable speed.
 - Generate mono, 16-bit PCM WAV audio without runtime dependencies.
+- Parse mono or stereo integer PCM WAV into normalized, interleaved samples.
 - Report unsupported text and malformed Morse rather than silently dropping data.
 - Use the core without runtime dependencies.
 
@@ -204,6 +205,20 @@ const wav: Uint8Array = generateWav('HELLO WORLD', {
 // In Node.js, write wav to a file; in a browser, wrap it in a Blob.
 ```
 
+### `parseWav(input: Uint8Array): WavAudioData`
+
+Parses RIFF/WAVE files containing uncompressed 8-, 16-, 24-, or 32-bit integer PCM with one or two channels. The returned `WavAudioData` has `sampleRate`, `channels`, `bitsPerSample`, `frameCount`, and a `Float32Array` named `samples`. Samples are normalized to approximately `[-1, 1]` and remain interleaved by frame: stereo data is left, right, left, right. Float32 rounding may round the largest positive 32-bit PCM values to `1`.
+
+The parser supports extra RIFF chunks and odd-length chunk padding; it requires exactly one `fmt ` chunk and one `data` chunk. It validates the declared container and PCM frame sizes, and ignores bytes beyond the declared RIFF container. Invalid input throws `TypeError` or `RangeError`.
+
+```ts
+import { generateWav, parseWav } from './dist/index.js';
+
+const audio = parseWav(generateWav('SOS'));
+console.log(audio.sampleRate, audio.channels, audio.frameCount);
+console.log(audio.samples[0]);
+```
+
 ### WAV examples
 
 Build the project first with `npm ci` and `npm run build`. To generate a file with Node.js, run from the repository root:
@@ -253,6 +268,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 
 - The core library does not provide a dedicated browser playback API. The browser example uses native HTML audio controls to play generated WAV files.
 - Audio decoding and Farnsworth timing are not implemented.
+- WAV parsing does not support compressed WAV, IEEE float PCM, WAVE_FORMAT_EXTENSIBLE, or MP3.
 - Only the character set listed above is supported; unsupported characters cause an error.
 - Character boundaries must be explicit in Morse input. Decoding does not preserve case or the multiplication-sign alias.
 - The package currently provides an ESM entry point, not a CommonJS entry point.
@@ -261,7 +277,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 
 ## Roadmap
 
-Text conversion, lookup, validation, timing generation, PCM WAV generation, and Node.js and browser examples are implemented. Potential future work includes audio decoding, Farnsworth timing, expanded compatibility testing, and preparation for an npm release. These future features are not part of the current implementation.
+Text conversion, lookup, validation, timing generation, PCM WAV generation and parsing, and Node.js and browser examples are implemented. Potential future work includes audio signal detection and decoding, Farnsworth timing, expanded compatibility testing, and preparation for an npm release. These future features are not part of the current implementation.
 
 ## License
 

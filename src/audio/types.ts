@@ -26,3 +26,15 @@ export interface MorseWavOptions extends MorseTimingOptions {
   /** Positive integer sample rate in Hz. */
   sampleRate?: number;
 }
+
+/** Integer PCM converted to normalized Float32 samples, interleaved by frame.
+ * For stereo the layout is left, right, left, right, and so on. Float32
+ * rounding can make the largest positive 32-bit PCM values equal to 1.
+ */
+export interface WavAudioData {
+  sampleRate: number;
+  channels: number;
+  bitsPerSample: number;
+  frameCount: number;
+  samples: Float32Array;
+}
