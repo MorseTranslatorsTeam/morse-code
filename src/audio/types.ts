@@ -62,3 +62,15 @@ export interface MorseSignalResult {
   threshold: number;
   segments: MorseSignalSegment[];
 }
+
+/** WPM is required; tolerance is an absolute deviation in dot units. */
+export interface MorseDetectionOptions {
+  wpm: number;
+  tolerance?: number;
+}
+
+export interface MorseDetectionResult {
+  morse: string;
+  wpm: number;
+  unitDurationMs: number;
+}

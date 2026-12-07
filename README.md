@@ -16,6 +16,7 @@ The character mappings follow [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1
 - Generate mono, 16-bit PCM WAV audio without runtime dependencies.
 - Parse mono or stereo integer PCM WAV into normalized, interleaved samples.
 - Analyze PCM energy to identify tone and silence intervals.
+- Detect Morse timing from signal intervals when the WPM is known.
 - Report unsupported text and malformed Morse rather than silently dropping data.
 - Use the core without runtime dependencies.
 
@@ -235,7 +236,25 @@ const analysis = analyzeMorseSignal(parseWav(generateWav('A')), { windowMs: 5 })
 console.log(analysis.segments); // tone, silence, tone intervals, in frame positions and milliseconds
 ```
 
-This is an energy-based analyzer for clean signals, not a Morse decoder. Boundaries have window-level resolution and can be affected by tone fades. Noise and speech may also be classified as tone; noise filtering, frequency identification, WPM detection, dot/dash recognition, and audio-to-text decoding are not implemented.
+This is an energy-based analyzer for clean signals, not a Morse decoder. Boundaries have window-level resolution and can be affected by tone fades. Noise and speech may also be classified as tone; noise filtering, frequency identification, and WPM detection are not implemented. Use the separate timing detector below when the WPM is known.
+
+### `detectMorseCode(segments: readonly MorseSignalSegment[], options: MorseDetectionOptions): MorseDetectionResult`
+
+Detects Morse code from tone and silence segments at an explicitly supplied `wpm`. `MorseDetectionOptions` requires a finite positive `wpm` and optionally accepts `tolerance`, a finite absolute deviation in dot units from 0 to 0.5 inclusive (default 0.5). The detector uses `1200 / wpm` milliseconds per unit. It chooses the nearest valid duration: tones of 1 or 3 units represent dots or dashes; silence of 1, 3, or 7 units represents an element, character, or word gap. Durations outside the tolerance throw `RangeError` rather than being guessed.
+
+Timing comparisons account for normal floating-point roundoff at tolerance boundaries. `MorseDetectionResult` contains `morse`, `wpm`, and `unitDurationMs`. Character codes are separated by spaces, and words by ` / `. Valid leading and trailing silence is ignored; an empty list or a single all-silent segment produces an empty code. Segment frame boundaries and time metadata must be valid and contiguous, and adjacent segments must alternate. The input is not mutated. The detector classifies timing only; `decode()` may reject an unsupported Morse character.
+
+```ts
+import { generateWav, parseWav, analyzeMorseSignal, detectMorseCode, decode } from './dist/index.js';
+
+const audio = parseWav(generateWav('HELLO WORLD', { wpm: 20 }));
+const signal = analyzeMorseSignal(audio);
+const result = detectMorseCode(signal.segments, { wpm: 20 });
+console.log(result.morse);        // .... . .-.. .-.. --- / .-- --- .-. .-.. -..
+console.log(decode(result.morse)); // HELLO WORLD
+```
+
+This pipeline is intended for clean, standard-timing signals with known WPM. Automatic speed or frequency recognition, noise filtering, Farnsworth timing, and a dedicated audio-to-text API are not implemented.
 
 ### WAV examples
 
@@ -285,7 +304,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 ## Current limitations
 
 - The core library does not provide a dedicated browser playback API. The browser example uses native HTML audio controls to play generated WAV files.
-- Audio decoding and Farnsworth timing are not implemented.
+- A dedicated audio-to-text API and Farnsworth timing are not implemented; the documented pipeline requires known WPM and clean signals.
 - WAV parsing does not support compressed WAV, IEEE float PCM, WAVE_FORMAT_EXTENSIBLE, or MP3.
 - Only the character set listed above is supported; unsupported characters cause an error.
 - Character boundaries must be explicit in Morse input. Decoding does not preserve case or the multiplication-sign alias.
@@ -295,7 +314,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 
 ## Roadmap
 
-Text conversion, lookup, validation, timing generation, PCM WAV generation and parsing, energy-based signal analysis, and Node.js and browser examples are implemented. Potential future work includes Morse detection and audio decoding, noise handling, Farnsworth timing, expanded compatibility testing, and preparation for an npm release. These future features are not part of the current implementation.
+Text conversion, lookup, validation, timing generation, PCM WAV generation and parsing, energy-based signal analysis, known-WPM Morse timing detection, and Node.js and browser examples are implemented. Potential future work includes a dedicated audio decoding API, noise handling, Farnsworth timing, expanded compatibility testing, and preparation for an npm release. These future features are not part of the current implementation.
 
 ## License
 
