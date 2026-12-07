@@ -12,3 +12,5 @@ export { analyzeMorseSignal } from './audio/index.js';
 export type { MorseSignalOptions, MorseSignalResult, MorseSignalSegment } from './audio/index.js';
 export { detectMorseCode } from './audio/index.js';
 export type { MorseDetectionOptions, MorseDetectionResult } from './audio/index.js';
+export { decodeWav } from './audio/index.js';
+export type { MorseAudioDecodeOptions, MorseAudioDecodeResult } from './audio/index.js';

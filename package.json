@@ -2,7 +2,7 @@
   "name": "morse-code-toolkit",
   "version": "0.1.0",
   "private": true,
-  "description": "A lightweight TypeScript toolkit for Morse code encoding, decoding, audio generation, and WAV parsing.",
+  "description": "A lightweight TypeScript toolkit for Morse code encoding, decoding, WAV audio generation, and audio decoding.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

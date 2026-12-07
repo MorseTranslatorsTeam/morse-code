@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Morse WAV decoder example</title>
+</head>
+<body>
+  <main>
+    <h1>Morse WAV decoder example</h1>
+    <p>Decode clean Morse audio with a known WPM. Supports mono or stereo integer PCM WAV at 8, 16, 24, or 32 bits. Files stay on this device. This example limits files to 20 MiB.</p>
+    <form id="decode-form">
+      <p><label for="file">WAV file</label> <input id="file" type="file" accept=".wav,audio/wav" required></p>
+      <p><label for="wpm">Speed (WPM)</label> <input id="wpm" type="number" min="0.01" step="any" value="20" required></p>
+      <p><label for="window">Analysis window (ms)</label> <input id="window" type="number" min="0.01" step="any" value="5" required></p>
+      <p><label for="threshold">Threshold ratio</label> <input id="threshold" type="number" min="0.001" max="1" step="any" value="0.2" required></p>
+      <p><label for="tolerance">Timing tolerance (dot units)</label> <input id="tolerance" type="number" min="0" max="0.5" step="any" value="0.5" required></p>
+      <button type="submit">Decode WAV</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="results" hidden>
+      <h2>Result</h2>
+      <p>Text: <span id="text"></span> <button type="button" id="copy-text">Copy text</button></p>
+      <p>Morse: <span id="morse"></span> <button type="button" id="copy-morse">Copy Morse</button></p>
+      <p id="metadata"></p>
+    </section>
+  </main>
+  <script type="module">
+    import { decodeWav } from '../dist/index.js';
+
+    const form = document.querySelector('#decode-form');
+    const fileInput = document.querySelector('#file');
+    const status = document.querySelector('#status');
+    const results = document.querySelector('#results');
+    const text = document.querySelector('#text');
+    const morse = document.querySelector('#morse');
+    const metadata = document.querySelector('#metadata');
+    const maxFileBytes = 20 * 1024 * 1024;
+    let generation = 0;
+
+    function clearResults() {
+      results.hidden = true;
+      text.textContent = '';
+      morse.textContent = '';
+      metadata.textContent = '';
+      status.textContent = '';
+    }
+    form.addEventListener('input', () => { generation++; clearResults(); });
+    form.addEventListener('change', () => { generation++; clearResults(); });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const request = ++generation;
+      clearResults();
+      const file = fileInput.files[0];
+      if (!file) { status.textContent = 'Choose a WAV file.'; return; }
+      if (file.size > maxFileBytes) { status.textContent = 'File exceeds this example’s 20 MiB limit.'; return; }
+      const options = {
+        wpm: document.querySelector('#wpm').valueAsNumber,
+        windowMs: document.querySelector('#window').valueAsNumber,
+        thresholdRatio: document.querySelector('#threshold').valueAsNumber,
+        tolerance: document.querySelector('#tolerance').valueAsNumber
+      };
+      status.textContent = 'Decoding locally…';
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        if (request !== generation) return;
+        const result = decodeWav(bytes, options);
+        text.textContent = result.text;
+        morse.textContent = result.morse;
+        metadata.textContent = `${result.wpm} WPM · ${result.durationMs} ms · ${result.sampleRate} Hz · ${result.channels} channel(s)`;
+        results.hidden = false;
+        status.textContent = 'Decoded locally.';
+      } catch (error) {
+        if (request !== generation) return;
+        clearResults();
+        status.textContent = `Could not decode WAV: ${error instanceof Error ? error.message : String(error)}`;
+      }
+    });
+    async function copy(value) {
+      try {
+        await navigator.clipboard.writeText(value);
+        status.textContent = 'Copied to clipboard.';
+      } catch {
+        status.textContent = 'Clipboard unavailable; select and copy the result manually.';
+      }
+    }
+    document.querySelector('#copy-text').addEventListener('click', () => copy(text.textContent));
+    document.querySelector('#copy-morse').addEventListener('click', () => copy(morse.textContent));
+  </script>
+</body>
+</html>

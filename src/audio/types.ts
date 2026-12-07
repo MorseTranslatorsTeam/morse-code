@@ -74,3 +74,16 @@ export interface MorseDetectionResult {
   wpm: number;
   unitDurationMs: number;
 }
+
+/** Options for decoding a clean PCM WAV with a known Morse speed. */
+export interface MorseAudioDecodeOptions extends MorseSignalOptions, MorseDetectionOptions {}
+
+export interface MorseAudioDecodeResult {
+  text: string;
+  morse: string;
+  wpm: number;
+  unitDurationMs: number;
+  durationMs: number;
+  sampleRate: number;
+  channels: number;
+}

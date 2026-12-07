@@ -7,3 +7,5 @@ export { analyzeMorseSignal } from './analyzer/index.js';
 export type { MorseSignalOptions, MorseSignalResult, MorseSignalSegment } from './analyzer/index.js';
 export { detectMorseCode } from './detector/index.js';
 export type { MorseDetectionOptions, MorseDetectionResult } from './detector/index.js';
+export { decodeWav } from './decoder/index.js';
+export type { MorseAudioDecodeOptions, MorseAudioDecodeResult } from './decoder/index.js';

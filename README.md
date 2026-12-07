@@ -1,6 +1,6 @@
 # Morse Code Toolkit
 
-A lightweight TypeScript toolkit with zero runtime dependencies for International Morse code text encoding and decoding, WAV audio generation, and WAV PCM parsing. It also provides character lookup, normalization, validation, and timing utilities for JavaScript and TypeScript projects.
+A lightweight TypeScript toolkit with zero runtime dependencies for International Morse code text conversion, WAV audio generation, and clean WAV audio decoding at a known speed. It also provides character lookup, normalization, validation, and timing utilities for JavaScript and TypeScript projects.
 
 **Official website:** [morsetranslators.com](https://morsetranslators.com/)
 
@@ -17,6 +17,7 @@ The character mappings follow [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1
 - Parse mono or stereo integer PCM WAV into normalized, interleaved samples.
 - Analyze PCM energy to identify tone and silence intervals.
 - Detect Morse timing from signal intervals when the WPM is known.
+- Decode clean PCM WAV audio to Morse and text when the WPM is known.
 - Report unsupported text and malformed Morse rather than silently dropping data.
 - Use the core without runtime dependencies.
 
@@ -254,7 +255,33 @@ console.log(result.morse);        // .... . .-.. .-.. --- / .-- --- .-. .-.. -..
 console.log(decode(result.morse)); // HELLO WORLD
 ```
 
-This pipeline is intended for clean, standard-timing signals with known WPM. Automatic speed or frequency recognition, noise filtering, Farnsworth timing, and a dedicated audio-to-text API are not implemented.
+This pipeline is intended for clean, standard-timing signals with known WPM. Automatic speed or frequency recognition, noise filtering, and Farnsworth timing are not implemented.
+
+### `decodeWav(input: Uint8Array, options: MorseAudioDecodeOptions): MorseAudioDecodeResult`
+
+Decodes a clean integer PCM WAV by combining `parseWav()`, `analyzeMorseSignal()`, `detectMorseCode()`, and `decode()`. `MorseAudioDecodeOptions` extends the analysis and detection options: `wpm` is required, while `windowMs` defaults to 5, `thresholdRatio` to 0.2, and `tolerance` to 0.5 dot units. The input bytes are not modified.
+
+The result contains `text`, `morse`, `wpm`, `unitDurationMs`, `durationMs`, `sampleRate`, and `channels`. Empty or silent WAV audio returns empty text and Morse with accurate metadata. Invalid WAV data, unsupported formats, invalid options, unrecognizable timing, and unsupported Morse characters propagate the underlying errors, including for empty or silent input. The parser supports mono and stereo integer PCM WAV at 8, 16, 24, or 32 bits.
+
+```ts
+import { generateWav, decodeWav } from './dist/index.js';
+
+const wav = generateWav('HELLO WORLD', { wpm: 20 });
+const result = decodeWav(wav, { wpm: 20 });
+console.log(result.text);       // HELLO WORLD
+console.log(result.morse);      // .... . .-.. .-.. --- / .-- --- .-. .-.. -..
+console.log(result.durationMs); // 6660
+```
+
+After building, decode a local file in Node.js:
+
+```bash
+node examples/node-decode-wav.mjs input.wav 20
+```
+
+The positional arguments are the file path, required WPM, optional window duration in milliseconds, optional threshold ratio, and optional timing tolerance. To try the browser example, start the local HTTP server described above and open [http://127.0.0.1:8000/examples/browser-decode-wav.html](http://127.0.0.1:8000/examples/browser-decode-wav.html). The file is read locally; this example limits files to 20 MiB, but that limit is not imposed by the core API.
+
+Decoding requires a known WPM and clean, standard-timing signals. Automatic speed or frequency detection, noise filtering, speech recognition, microphone input, MP3, and Farnsworth timing are not supported.
 
 ### WAV examples
 
@@ -304,7 +331,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 ## Current limitations
 
 - The core library does not provide a dedicated browser playback API. The browser example uses native HTML audio controls to play generated WAV files.
-- A dedicated audio-to-text API and Farnsworth timing are not implemented; the documented pipeline requires known WPM and clean signals.
+- Audio decoding requires known WPM and clean signals; automatic speed detection, noise filtering, and Farnsworth timing are not implemented.
 - WAV parsing does not support compressed WAV, IEEE float PCM, WAVE_FORMAT_EXTENSIBLE, or MP3.
 - Only the character set listed above is supported; unsupported characters cause an error.
 - Character boundaries must be explicit in Morse input. Decoding does not preserve case or the multiplication-sign alias.
@@ -314,7 +341,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 
 ## Roadmap
 
-Text conversion, lookup, validation, timing generation, PCM WAV generation and parsing, energy-based signal analysis, known-WPM Morse timing detection, and Node.js and browser examples are implemented. Potential future work includes a dedicated audio decoding API, noise handling, Farnsworth timing, expanded compatibility testing, and preparation for an npm release. These future features are not part of the current implementation.
+Text conversion, WAV generation, known-WPM WAV decoding, and Node.js and browser examples are implemented. Potential future work includes automatic WPM and frequency detection, noise handling, Farnsworth timing, expanded compatibility testing, and preparation for an npm release. These future features are not part of the current implementation.
 
 ## License
 
