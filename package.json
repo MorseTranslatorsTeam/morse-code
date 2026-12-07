@@ -2,7 +2,7 @@
   "name": "morse-code-toolkit",
   "version": "0.1.0",
   "private": true,
-  "description": "A lightweight International Morse code toolkit",
+  "description": "A lightweight toolkit for International Morse code text encoding, decoding, validation, and lookup",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
