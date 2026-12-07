@@ -1,3 +1,4 @@
+import { validateMorseSegments } from '../validate-segments.js';
 import type { MorseDetectionOptions, MorseDetectionResult, MorseSignalSegment } from '../types.js';
 
 /** Detect Morse timing with a known WPM; this does not validate character codes. */
@@ -14,29 +15,7 @@ export function detectMorseCode(
   const unitDurationMs = 1200 / wpm;
   if (!Number.isFinite(unitDurationMs) || unitDurationMs <= 0) throw new RangeError('WPM produces an invalid unit duration');
 
-  let previous: MorseSignalSegment | undefined;
-  for (const segment of segments) {
-    if (!segment || (segment.type !== 'tone' && segment.type !== 'silence')) throw new RangeError('Invalid segment type');
-    if (!Number.isSafeInteger(segment.startSample) || !Number.isSafeInteger(segment.endSample) ||
-        segment.startSample < 0 || segment.endSample <= segment.startSample) {
-      throw new RangeError('Invalid segment frame boundaries');
-    }
-    if (!Number.isFinite(segment.startMs) || !Number.isFinite(segment.endMs) || !Number.isFinite(segment.durationMs) ||
-        segment.startMs < 0 || segment.endMs <= segment.startMs || segment.durationMs <= 0) {
-      throw new RangeError('Invalid segment times or duration');
-    }
-    // Allow arithmetic roundoff while rejecting inconsistent time metadata.
-    const error = Math.abs((segment.endMs - segment.startMs) - segment.durationMs);
-    const epsilon = Number.EPSILON * 8 * Math.max(1, segment.endMs, segment.durationMs);
-    if (error > epsilon) throw new RangeError('Segment duration does not match its time boundaries');
-    if (previous) {
-      if (segment.startSample !== previous.endSample || segment.startMs !== previous.endMs) {
-        throw new RangeError('Segments must be ordered and contiguous');
-      }
-      if (segment.type === previous.type) throw new RangeError('Adjacent segments must alternate');
-    }
-    previous = segment;
-  }
+  validateMorseSegments(segments);
 
   const firstTone = segments.findIndex(segment => segment.type === 'tone');
   if (firstTone < 0) return { morse: '', wpm, unitDurationMs };

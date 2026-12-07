@@ -14,3 +14,5 @@ export { detectMorseCode } from './audio/index.js';
 export type { MorseDetectionOptions, MorseDetectionResult } from './audio/index.js';
 export { decodeWav } from './audio/index.js';
 export type { MorseAudioDecodeOptions, MorseAudioDecodeResult } from './audio/index.js';
+export { estimateMorseWpm } from './audio/index.js';
+export type { MorseWpmEstimateOptions, MorseWpmCandidate, MorseWpmEstimateResult } from './audio/index.js';

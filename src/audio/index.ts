@@ -9,3 +9,5 @@ export { detectMorseCode } from './detector/index.js';
 export type { MorseDetectionOptions, MorseDetectionResult } from './detector/index.js';
 export { decodeWav } from './decoder/index.js';
 export type { MorseAudioDecodeOptions, MorseAudioDecodeResult } from './decoder/index.js';
+export { estimateMorseWpm } from './estimator/index.js';
+export type { MorseWpmEstimateOptions, MorseWpmCandidate, MorseWpmEstimateResult } from './estimator/index.js';

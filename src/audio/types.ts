@@ -87,3 +87,24 @@ export interface MorseAudioDecodeResult {
   sampleRate: number;
   channels: number;
 }
+
+/** Configurable speed search bounds and absolute dot-unit tolerance. */
+export interface MorseWpmEstimateOptions {
+  minWpm?: number;
+  maxWpm?: number;
+  tolerance?: number;
+}
+
+/** One timing interpretation and its inclusive feasible speed range. */
+export interface MorseWpmCandidate {
+  wpm: number;
+  unitDurationMs: number;
+  minWpm: number;
+  maxWpm: number;
+  morse: string;
+}
+
+export type MorseWpmEstimateResult =
+  | { status: 'estimated'; candidate: MorseWpmCandidate }
+  | { status: 'ambiguous'; candidates: MorseWpmCandidate[] }
+  | { status: 'no-signal' | 'no-match' };

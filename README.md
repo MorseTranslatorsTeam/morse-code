@@ -18,6 +18,7 @@ The character mappings follow [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1
 - Analyze PCM energy to identify tone and silence intervals.
 - Detect Morse timing from signal intervals when the WPM is known.
 - Decode clean PCM WAV audio to Morse and text when the WPM is known.
+- Estimate possible Morse speeds from signal intervals, reporting ambiguity.
 - Report unsupported text and malformed Morse rather than silently dropping data.
 - Use the core without runtime dependencies.
 
@@ -237,7 +238,7 @@ const analysis = analyzeMorseSignal(parseWav(generateWav('A')), { windowMs: 5 })
 console.log(analysis.segments); // tone, silence, tone intervals, in frame positions and milliseconds
 ```
 
-This is an energy-based analyzer for clean signals, not a Morse decoder. Boundaries have window-level resolution and can be affected by tone fades. Noise and speech may also be classified as tone; noise filtering, frequency identification, and WPM detection are not implemented. Use the separate timing detector below when the WPM is known.
+This is an energy-based analyzer for clean signals, not a Morse decoder. Boundaries have window-level resolution and can be affected by tone fades. Noise and speech may also be classified as tone; noise filtering and frequency identification are not implemented. Use the timing detector below when the WPM is known, or the separate WPM estimator to explore possible speeds.
 
 ### `detectMorseCode(segments: readonly MorseSignalSegment[], options: MorseDetectionOptions): MorseDetectionResult`
 
@@ -255,7 +256,7 @@ console.log(result.morse);        // .... . .-.. .-.. --- / .-- --- .-. .-.. -..
 console.log(decode(result.morse)); // HELLO WORLD
 ```
 
-This pipeline is intended for clean, standard-timing signals with known WPM. Automatic speed or frequency recognition, noise filtering, and Farnsworth timing are not implemented.
+This pipeline is intended for clean, standard-timing signals with known WPM. It does not automatically estimate speed; automatic frequency recognition, noise filtering, and Farnsworth timing are not implemented.
 
 ### `decodeWav(input: Uint8Array, options: MorseAudioDecodeOptions): MorseAudioDecodeResult`
 
@@ -281,7 +282,26 @@ node examples/node-decode-wav.mjs input.wav 20
 
 The positional arguments are the file path, required WPM, optional window duration in milliseconds, optional threshold ratio, and optional timing tolerance. To try the browser example, start the local HTTP server described above and open [http://127.0.0.1:8000/examples/browser-decode-wav.html](http://127.0.0.1:8000/examples/browser-decode-wav.html). The file is read locally; this example limits files to 20 MiB, but that limit is not imposed by the core API.
 
-Decoding requires a known WPM and clean, standard-timing signals. Automatic speed or frequency detection, noise filtering, speech recognition, microphone input, MP3, and Farnsworth timing are not supported.
+Decoding requires a known WPM and clean, standard-timing signals. `decodeWav()` does not automatically estimate speed. Automatic frequency detection, noise filtering, speech recognition, microphone input, MP3, and Farnsworth timing are not supported.
+
+### `estimateMorseWpm(segments: readonly MorseSignalSegment[], options?: MorseWpmEstimateOptions): MorseWpmEstimateResult`
+
+Estimates possible speeds independently of `decodeWav()`, which still requires an explicit WPM. Options are `minWpm` (default 5), `maxWpm` (default 60), and `tolerance` (default 0.5 dot units, from 0 to 0.5 inclusive). The speed bounds are configurable search choices, not limits set by the Morse standard. Input segments must meet the same metadata and continuity rules as `detectMorseCode()`; invalid inputs or options throw an error.
+
+For each tone or internal silence, the estimator intersects the feasible dot-duration intervals implied by its duration and the allowed 1/3 or 1/3/7 unit interpretations. It fits each surviving interpretation by constrained least squares, validates the fitted WPM with the existing detector, and deduplicates by canonical Morse string. Candidates are ordered by estimated WPM, then Morse string. Each `MorseWpmCandidate` has `wpm`, `unitDurationMs`, inclusive feasible `minWpm` and `maxWpm`, and `morse`.
+
+`MorseWpmEstimateResult` reports `estimated` with one candidate, `ambiguous` with multiple candidates, `no-signal` for empty or all-silent input, or `no-match` when no timing interpretation fits. The candidate code is a timing interpretation and may not be a supported text character. A single 180ms tone, for example, could be a dot near 6.67 WPM or a dash at 20 WPM. Even clean multi-tone signals can have multiple interpretations at the inclusive default tolerance; narrower bounds or tolerance can resolve some cases, but their result depends on those choices.
+
+```ts
+import { generateWav, parseWav, analyzeMorseSignal, estimateMorseWpm } from './dist/index.js';
+
+const signal = analyzeMorseSignal(parseWav(generateWav('HELLO WORLD', { wpm: 20 })));
+const estimate = estimateMorseWpm(signal.segments, { tolerance: 0.25 });
+if (estimate.status === 'estimated') console.log(estimate.candidate.wpm, estimate.candidate.morse);
+else if (estimate.status === 'ambiguous') console.log(estimate.candidates);
+```
+
+An estimate is not proof that the input is Morse or that the speed is exact. This energy-based pipeline is intended for clean, standard-timing signals and does not filter noise or detect frequency automatically.
 
 ### WAV examples
 
@@ -331,7 +351,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 ## Current limitations
 
 - The core library does not provide a dedicated browser playback API. The browser example uses native HTML audio controls to play generated WAV files.
-- Audio decoding requires known WPM and clean signals; automatic speed detection, noise filtering, and Farnsworth timing are not implemented.
+- Audio decoding requires known WPM and clean signals; automatic WPM estimation is a separate API and is not integrated into `decodeWav()`. Noise filtering and Farnsworth timing are not implemented.
 - WAV parsing does not support compressed WAV, IEEE float PCM, WAVE_FORMAT_EXTENSIBLE, or MP3.
 - Only the character set listed above is supported; unsupported characters cause an error.
 - Character boundaries must be explicit in Morse input. Decoding does not preserve case or the multiplication-sign alias.
@@ -341,7 +361,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 
 ## Roadmap
 
-Text conversion, WAV generation, known-WPM WAV decoding, and Node.js and browser examples are implemented. Potential future work includes automatic WPM and frequency detection, noise handling, Farnsworth timing, expanded compatibility testing, and preparation for an npm release. These future features are not part of the current implementation.
+Text conversion, WAV generation, known-WPM WAV decoding, separate WPM estimation, and Node.js and browser examples are implemented. Potential future work includes integrating automatic WPM estimation into decoding, frequency detection, noise handling, Farnsworth timing, expanded compatibility testing, and preparation for an npm release. These future features are not part of the current implementation.
 
 ## License
 
