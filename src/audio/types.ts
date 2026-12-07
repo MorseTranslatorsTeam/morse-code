@@ -147,3 +147,10 @@ export type MorseFrequencyResult =
   | { status: 'estimated'; frequencyHz: number; candidates: MorseFrequencyCandidate[] }
   | { status: 'ambiguous'; candidates: MorseFrequencyCandidate[] }
   | { status: 'no-signal' | 'no-match' };
+
+/** Center frequency and full nominal passband width in Hz; order controls FIR length. */
+export interface MorseNoiseFilterOptions {
+  centerFrequencyHz: number;
+  bandwidthHz?: number;
+  order?: number;
+}

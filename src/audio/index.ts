@@ -15,3 +15,5 @@ export { decodeWavAuto } from './decoder/index.js';
 export type { MorseAutoDecodeOptions, MorseAutoDecodeResult, MorseAutoDecodeCandidate, MorseAutoDecodeMetadata } from './decoder/index.js';
 export { estimateMorseFrequency } from './frequency/index.js';
 export type { MorseFrequencyOptions, MorseFrequencyCandidate, MorseFrequencyResult } from './frequency/index.js';
+export { filterMorseAudio } from './filter/index.js';
+export type { MorseNoiseFilterOptions } from './filter/index.js';

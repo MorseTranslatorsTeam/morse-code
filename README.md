@@ -21,6 +21,7 @@ The character mappings follow [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1
 - Estimate possible Morse speeds from signal intervals, reporting ambiguity.
 - Automatically decode clean WAV audio when its timing interpretation is unambiguous.
 - Estimate prominent audio frequencies with a separate spectral-analysis API.
+- Filter PCM around a caller-selected carrier frequency with a standalone band-pass filter.
 - Report unsupported text and malformed Morse rather than silently dropping data.
 - Use the core without runtime dependencies.
 
@@ -240,7 +241,7 @@ const analysis = analyzeMorseSignal(parseWav(generateWav('A')), { windowMs: 5 })
 console.log(analysis.segments); // tone, silence, tone intervals, in frame positions and milliseconds
 ```
 
-This is an energy-based analyzer for clean signals, not a Morse decoder. Boundaries have window-level resolution and can be affected by tone fades. Noise and speech may also be classified as tone; noise filtering and frequency identification are not implemented. Use the timing detector below when the WPM is known, or the separate WPM estimator to explore possible speeds.
+This is an energy-based analyzer for clean signals, not a Morse decoder. Boundaries have window-level resolution and can be affected by tone fades. Noise and speech may also be classified as tone; it does not automatically filter noise or identify frequency. Use the timing detector below when the WPM is known, or the separate WPM estimator to explore possible speeds.
 
 ### `detectMorseCode(segments: readonly MorseSignalSegment[], options: MorseDetectionOptions): MorseDetectionResult`
 
@@ -258,7 +259,7 @@ console.log(result.morse);        // .... . .-.. .-.. --- / .-- --- .-. .-.. -..
 console.log(decode(result.morse)); // HELLO WORLD
 ```
 
-This pipeline is intended for clean, standard-timing signals with known WPM. It does not automatically estimate speed; automatic frequency recognition, noise filtering, and Farnsworth timing are not implemented.
+This pipeline is intended for clean, standard-timing signals with known WPM. It does not automatically estimate speed; automatic frequency recognition, automatic filtering, and Farnsworth timing are not implemented in this pipeline.
 
 ### `decodeWav(input: Uint8Array, options: MorseAudioDecodeOptions): MorseAudioDecodeResult`
 
@@ -284,7 +285,7 @@ node examples/node-decode-wav.mjs input.wav 20
 
 The positional arguments are the file path, required WPM, optional window duration in milliseconds, optional threshold ratio, and optional timing tolerance. To try the browser example, start the local HTTP server described above and open [http://127.0.0.1:8000/examples/browser-decode-wav.html](http://127.0.0.1:8000/examples/browser-decode-wav.html). The file is read locally; this example limits files to 20 MiB, but that limit is not imposed by the core API.
 
-Decoding requires a known WPM and clean, standard-timing signals. `decodeWav()` does not automatically estimate speed. Automatic frequency detection, noise filtering, speech recognition, microphone input, MP3, and Farnsworth timing are not supported.
+Decoding requires a known WPM and clean, standard-timing signals. `decodeWav()` does not automatically estimate speed. Automatic frequency detection or filtering in this pipeline, speech recognition, microphone input, MP3, and Farnsworth timing are not supported.
 
 ### `estimateMorseWpm(segments: readonly MorseSignalSegment[], options?: MorseWpmEstimateOptions): MorseWpmEstimateResult`
 
@@ -401,10 +402,32 @@ npm run typecheck:examples   # Type-check example code without emitting files
 
 `npm pack` runs the build first via the `prepack` script. This does not publish the package.
 
+### `filterMorseAudio(audio, options)`
+
+`filterMorseAudio()` applies an independent frequency-selective FIR filter to normalized interleaved PCM. Supply `centerFrequencyHz`; `bandwidthHz` is the full nominal passband width (default `max(80, centerFrequencyHz * 0.2)`), and `order` is an integer from 2 to 8 (default 4) controlling impulse length: `2 * ceil(order * sampleRate / (2 * bandwidthHz)) + 1` taps. The passband edges must lie strictly between zero and Nyquist; configurations requiring more than 4097 taps are rejected. Only 8-, 16-, 24-, and 32-bit PCM metadata are accepted; invalid audio or options throw. Mono and stereo channels are filtered independently, metadata is preserved, and new sample storage is returned.
+
+The centered Blackman-windowed sinc FIR is normalized to unity gain at the carrier. Centering compensates its `(taps - 1) / 2` sample group delay, while implicit zero padding at the recording edges can attenuate or alter short signals. The symmetric impulse response can cause pre-ringing and smear tone boundaries or create false pulses, particularly with narrow bandwidths and fast Morse; timing accuracy is not guaranteed. Output is clipped to [-1, 1], which can distort high-level signals. For at most 1,000,000 frame–tap products the filter uses direct convolution, O(N × M). Larger workloads use FFT overlap-save with a power-of-two transform length L at least twice the tap count M; the hop is L − M + 1, and work is O((N / hop) × L log L) per channel. The filter spectrum is reused across blocks and channels. Temporary FFT buffers are bounded by 16,384 points each, in addition to the new output buffer. Both paths apply the same coefficients, zero extension, delay compensation, and clipping; floating-point roundoff may cause small differences. The crossover is a practical heuristic, not a real-time guarantee. This reduces out-of-band energy, not in-band noise or arbitrary interference.
+
+```ts
+import { estimateMorseFrequency, filterMorseAudio, analyzeMorseSignal, detectMorseCode, decode, parseWav } from './dist/index.js';
+
+// bytes is a Uint8Array containing a supported WAV file.
+const audio = parseWav(bytes);
+const frequency = estimateMorseFrequency(audio);
+if (frequency.status === 'estimated') {
+  const filtered = filterMorseAudio(audio, { centerFrequencyHz: frequency.frequencyHz, bandwidthHz: 200 });
+  const signal = analyzeMorseSignal(filtered);
+  const result = detectMorseCode(signal.segments, { wpm: 20 });
+  console.log(decode(result.morse));
+}
+```
+
+Choose a known appropriate WPM; ambiguous or unsuccessful frequency estimates require caller handling. Filtering is not automatically applied by `decodeWavAuto()`.
+
 ## Current limitations
 
 - The core library does not provide a dedicated browser playback API. The browser example uses native HTML audio controls to play generated WAV files.
-- `decodeWav()` requires known WPM. `decodeWavAuto()` estimates speed but can return ambiguity; both require clean signals. Noise filtering and Farnsworth timing are not implemented.
+- `decodeWav()` requires known WPM. `decodeWavAuto()` estimates speed but can return ambiguity; both work best with clean signals and do not automatically apply the standalone filter. Farnsworth timing is not implemented.
 - WAV parsing does not support compressed WAV, IEEE float PCM, WAVE_FORMAT_EXTENSIBLE, or MP3.
 - Only the character set listed above is supported; unsupported characters cause an error.
 - Character boundaries must be explicit in Morse input. Decoding does not preserve case or the multiplication-sign alias.
@@ -414,7 +437,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 
 ## Roadmap
 
-Text conversion, WAV generation, manual and automatic WAV decoding, standalone frequency estimation, and Node.js and browser examples are implemented. The v1.0.0 target includes frequency-aware decoding, noise filtering, irregular timing recovery, Farnsworth timing, MP3 and external-format adapters, and comprehensive compatibility testing before release. These future features are not part of the current implementation; no public v0.1.0 beta is planned.
+Text conversion, WAV generation, manual and automatic WAV decoding, standalone frequency estimation and band-pass filtering, and Node.js and browser examples are implemented. The v1.0.0 target includes frequency-aware decoding, further noise handling, irregular timing recovery, Farnsworth timing, MP3 and external-format adapters, and comprehensive compatibility testing before release. These future features are not part of the current implementation; no public v0.1.0 beta is planned.
 
 ## License
 
