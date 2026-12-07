@@ -204,6 +204,24 @@ const wav: Uint8Array = generateWav('HELLO WORLD', {
 // In Node.js, write wav to a file; in a browser, wrap it in a Blob.
 ```
 
+### WAV examples
+
+Build the project first with `npm ci` and `npm run build`. To generate a file with Node.js, run from the repository root:
+
+```bash
+node examples/node-wav.mjs output.wav "HELLO WORLD" 20 600 0.5
+```
+
+The optional positional arguments are output path, text, WPM, frequency in Hz, and volume. The example refuses to overwrite an existing file.
+
+To try the browser example, serve the repository root over HTTP (Python 3 is one option):
+
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [http://127.0.0.1:8000/examples/browser-wav.html](http://127.0.0.1:8000/examples/browser-wav.html), generate a WAV, then use the player or download link. Stop the server with Ctrl+C. The example uses an ES module, so open it over HTTP instead of directly with `file://`.
+
 ## Error handling
 
 `encode()` and `decode()` throw `RangeError` for unsupported or malformed content. `createMorseTiming()` throws `RangeError` for unsupported text or invalid or unrepresentable timing. `getMorseCode()` returns `undefined` for an unsupported lookup, while `isValidMorse()` returns `false` for invalid Morse.
@@ -233,7 +251,8 @@ npm run typecheck:examples   # Type-check example code without emitting files
 
 ## Current limitations
 
-- Browser playback helpers, audio decoding, and Farnsworth timing are not implemented.
+- The core library does not provide a dedicated browser playback API. The browser example uses native HTML audio controls to play generated WAV files.
+- Audio decoding and Farnsworth timing are not implemented.
 - Only the character set listed above is supported; unsupported characters cause an error.
 - Character boundaries must be explicit in Morse input. Decoding does not preserve case or the multiplication-sign alias.
 - The package currently provides an ESM entry point, not a CommonJS entry point.
@@ -242,7 +261,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 
 ## Roadmap
 
-Text conversion, lookup, validation, timing generation, and PCM WAV generation are implemented. Potential future work includes playback examples, audio decoding, Farnsworth timing, expanded compatibility testing, and preparation for an npm release. These future features are not part of the current implementation.
+Text conversion, lookup, validation, timing generation, PCM WAV generation, and Node.js and browser examples are implemented. Potential future work includes audio decoding, Farnsworth timing, expanded compatibility testing, and preparation for an npm release. These future features are not part of the current implementation.
 
 ## License
 

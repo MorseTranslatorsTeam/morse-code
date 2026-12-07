@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Morse WAV example</title>
+</head>
+<body>
+  <main>
+    <h1>Morse WAV example</h1>
+    <p>Generate a WAV, play it, or download it. Supported text includes A–Z, digits, É, and common punctuation.</p>
+    <form id="wav-form">
+      <p><label for="text">Text</label><br><textarea id="text" rows="3" cols="40" required>HELLO WORLD</textarea></p>
+      <p><label for="wpm">Speed (WPM)</label> <input id="wpm" type="number" value="20" min="0.01" step="any" required></p>
+      <p><label for="frequency">Frequency (Hz)</label> <input id="frequency" type="number" value="600" min="0.01" step="any" required></p>
+      <p><label for="volume">Volume (0–1)</label> <input id="volume" type="number" value="0.5" min="0" max="1" step="any" required></p>
+      <button type="submit">Generate WAV</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <audio id="player" controls hidden></audio>
+    <p><a id="download" download="morse-code.wav" hidden>Download WAV</a></p>
+  </main>
+  <script type="module">
+    import { generateWav } from '../dist/index.js';
+
+    const form = document.querySelector('#wav-form');
+    const player = document.querySelector('#player');
+    const download = document.querySelector('#download');
+    const status = document.querySelector('#status');
+    let objectUrl;
+
+    function clearOutput() {
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+      player.hidden = true;
+      download.hidden = true;
+      download.removeAttribute('href');
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = undefined;
+    }
+
+    form.addEventListener('input', () => {
+      clearOutput();
+      status.textContent = '';
+    });
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      clearOutput();
+      try {
+        const wav = generateWav(document.querySelector('#text').value, {
+          wpm: document.querySelector('#wpm').valueAsNumber,
+          frequency: document.querySelector('#frequency').valueAsNumber,
+          volume: document.querySelector('#volume').valueAsNumber,
+          sampleRate: 44100
+        });
+        objectUrl = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+        player.src = objectUrl;
+        download.href = objectUrl;
+        player.hidden = false;
+        download.hidden = false;
+        status.textContent = 'WAV ready. Use the audio controls to play it or download the file.';
+      } catch (error) {
+        status.textContent = `Could not generate WAV: ${error instanceof Error ? error.message : String(error)}`;
+      }
+    });
+
+    window.addEventListener('pagehide', clearOutput);
+  </script>
+</body>
+</html>
