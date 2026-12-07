@@ -16,3 +16,13 @@ export interface MorseTimingResult {
   totalDurationMs: number;
   segments: MorseTimingSegment[];
 }
+
+/** Options for mono 16-bit PCM WAV generation. */
+export interface MorseWavOptions extends MorseTimingOptions {
+  /** Tone frequency in Hz; must be greater than zero and below the Nyquist frequency. */
+  frequency?: number;
+  /** Linear amplitude from 0 to 1 inclusive. */
+  volume?: number;
+  /** Positive integer sample rate in Hz. */
+  sampleRate?: number;
+}

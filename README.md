@@ -13,6 +13,7 @@ The character mappings follow [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1
 - Normalize whitespace and common alternative dot and dash symbols.
 - Validate Morse syntax and look up character mappings.
 - Generate tone and silence timing segments from text at a configurable speed.
+- Generate mono, 16-bit PCM WAV audio without runtime dependencies.
 - Report unsupported text and malformed Morse rather than silently dropping data.
 - Use the core without runtime dependencies.
 
@@ -185,6 +186,24 @@ The exported timing types are:
 
 For a longer example, see [`examples/audio-timing.ts`](examples/audio-timing.ts). Timing data does not itself contain audio samples.
 
+### `generateWav(text: string, options?: MorseWavOptions): Uint8Array`
+
+Generates a mono, 16-bit little-endian PCM WAV file using the timing engine. The optional `MorseWavOptions` fields are `wpm` (default 20), `frequency` in Hz (default 600), `volume` (default 0.5), and `sampleRate` in Hz (default 44100). Volume must be finite and between 0 and 1 inclusive; sample rate must be a positive integer that fits the WAV header, and frequency must be finite, positive, and below half the sample rate. The timing engine validates WPM and text.
+
+Tone edges use a short fade. Sample boundaries are rounded from cumulative timing units to avoid per-segment rounding drift. Empty text produces a valid WAV header with no audio data. Invalid options, output larger than the RIFF size limit, or segments too short to render at the selected sample rate throw `RangeError`. Very large files can also exceed available memory.
+
+```ts
+import { generateWav } from './dist/index.js';
+
+const wav: Uint8Array = generateWav('HELLO WORLD', {
+  wpm: 20,
+  frequency: 600,
+  volume: 0.5,
+  sampleRate: 44100
+});
+// In Node.js, write wav to a file; in a browser, wrap it in a Blob.
+```
+
 ## Error handling
 
 `encode()` and `decode()` throw `RangeError` for unsupported or malformed content. `createMorseTiming()` throws `RangeError` for unsupported text or invalid or unrepresentable timing. `getMorseCode()` returns `undefined` for an unsupported lookup, while `isValidMorse()` returns `false` for invalid Morse.
@@ -214,7 +233,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 
 ## Current limitations
 
-- WAV waveform generation, audio playback, audio decoding, and Farnsworth timing are not implemented.
+- Browser playback helpers, audio decoding, and Farnsworth timing are not implemented.
 - Only the character set listed above is supported; unsupported characters cause an error.
 - Character boundaries must be explicit in Morse input. Decoding does not preserve case or the multiplication-sign alias.
 - The package currently provides an ESM entry point, not a CommonJS entry point.
@@ -223,7 +242,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 
 ## Roadmap
 
-Text conversion, lookup, validation, and timing generation are implemented. Potential future work includes WAV generation, playback examples, audio decoding, Farnsworth timing, expanded compatibility testing, and preparation for an npm release. These future features are not part of the current implementation.
+Text conversion, lookup, validation, timing generation, and PCM WAV generation are implemented. Potential future work includes playback examples, audio decoding, Farnsworth timing, expanded compatibility testing, and preparation for an npm release. These future features are not part of the current implementation.
 
 ## License
 
