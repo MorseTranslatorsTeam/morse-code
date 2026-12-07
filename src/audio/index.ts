@@ -11,3 +11,5 @@ export { decodeWav } from './decoder/index.js';
 export type { MorseAudioDecodeOptions, MorseAudioDecodeResult } from './decoder/index.js';
 export { estimateMorseWpm } from './estimator/index.js';
 export type { MorseWpmEstimateOptions, MorseWpmCandidate, MorseWpmEstimateResult } from './estimator/index.js';
+export { decodeWavAuto } from './decoder/index.js';
+export type { MorseAutoDecodeOptions, MorseAutoDecodeResult, MorseAutoDecodeCandidate, MorseAutoDecodeMetadata } from './decoder/index.js';

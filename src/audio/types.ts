@@ -108,3 +108,24 @@ export type MorseWpmEstimateResult =
   | { status: 'estimated'; candidate: MorseWpmCandidate }
   | { status: 'ambiguous'; candidates: MorseWpmCandidate[] }
   | { status: 'no-signal' | 'no-match' };
+
+/** Automatic decoding options; unlike the standalone estimator, tolerance defaults to 0.25. */
+export interface MorseAutoDecodeOptions extends MorseSignalOptions, MorseWpmEstimateOptions {}
+
+export type MorseAutoDecodeCandidate = MorseWpmCandidate & (
+  | { supported: true; text: string }
+  | { supported: false }
+);
+
+export interface MorseAutoDecodeMetadata {
+  durationMs: number;
+  sampleRate: number;
+  channels: number;
+}
+
+export type MorseAutoDecodeResult = MorseAutoDecodeMetadata & (
+  | ({ status: 'decoded'; text: string } & MorseWpmCandidate)
+  | { status: 'ambiguous'; candidates: MorseAutoDecodeCandidate[] }
+  | { status: 'unsupported-morse'; candidate: MorseWpmCandidate }
+  | { status: 'no-signal' | 'no-match' }
+);

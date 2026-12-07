@@ -8,13 +8,18 @@
 <body>
   <main>
     <h1>Morse WAV decoder example</h1>
-    <p>Decode clean Morse audio with a known WPM. Supports mono or stereo integer PCM WAV at 8, 16, 24, or 32 bits. Files stay on this device. This example limits files to 20 MiB.</p>
+    <p>Decode clean, standard-timing Morse audio. Supports mono or stereo integer PCM WAV at 8, 16, 24, or 32 bits. Files stay on this device. This example limits files to 20 MiB.</p>
     <form id="decode-form">
       <p><label for="file">WAV file</label> <input id="file" type="file" accept=".wav,audio/wav" required></p>
-      <p><label for="wpm">Speed (WPM)</label> <input id="wpm" type="number" min="0.01" step="any" value="20" required></p>
+      <p><label for="mode">Speed mode</label> <select id="mode"><option value="auto">Auto Detect</option><option value="manual">Manual WPM</option></select></p>
+      <p id="manual-fields" hidden><label for="wpm">Speed (WPM)</label> <input id="wpm" type="number" min="0.01" step="any" value="20" required disabled></p>
+      <div id="auto-fields">
+        <p><label for="min-wpm">Minimum WPM</label> <input id="min-wpm" type="number" min="0.01" step="any" value="5" required></p>
+        <p><label for="max-wpm">Maximum WPM</label> <input id="max-wpm" type="number" min="0.01" step="any" value="60" required></p>
+      </div>
       <p><label for="window">Analysis window (ms)</label> <input id="window" type="number" min="0.01" step="any" value="5" required></p>
       <p><label for="threshold">Threshold ratio</label> <input id="threshold" type="number" min="0.001" max="1" step="any" value="0.2" required></p>
-      <p><label for="tolerance">Timing tolerance (dot units)</label> <input id="tolerance" type="number" min="0" max="0.5" step="any" value="0.5" required></p>
+      <p><label for="tolerance">Timing tolerance (dot units)</label> <input id="tolerance" type="number" min="0" max="0.5" step="any" value="0.25" required></p>
       <button type="submit">Decode WAV</button>
     </form>
     <p id="status" role="status" aria-live="polite"></p>
@@ -23,18 +28,24 @@
       <p>Text: <span id="text"></span> <button type="button" id="copy-text">Copy text</button></p>
       <p>Morse: <span id="morse"></span> <button type="button" id="copy-morse">Copy Morse</button></p>
       <p id="metadata"></p>
+      <div id="candidates"></div>
     </section>
   </main>
   <script type="module">
-    import { decodeWav } from '../dist/index.js';
-
+    import { decodeWav, decodeWavAuto } from '../dist/index.js';
     const form = document.querySelector('#decode-form');
     const fileInput = document.querySelector('#file');
+    const mode = document.querySelector('#mode');
+    const wpm = document.querySelector('#wpm');
+    const minWpm = document.querySelector('#min-wpm');
+    const maxWpm = document.querySelector('#max-wpm');
+    const tolerance = document.querySelector('#tolerance');
     const status = document.querySelector('#status');
     const results = document.querySelector('#results');
     const text = document.querySelector('#text');
     const morse = document.querySelector('#morse');
     const metadata = document.querySelector('#metadata');
+    const candidates = document.querySelector('#candidates');
     const maxFileBytes = 20 * 1024 * 1024;
     let generation = 0;
 
@@ -43,8 +54,19 @@
       text.textContent = '';
       morse.textContent = '';
       metadata.textContent = '';
+      candidates.replaceChildren();
       status.textContent = '';
     }
+    function setMode() {
+      const manual = mode.value === 'manual';
+      document.querySelector('#manual-fields').hidden = !manual;
+      document.querySelector('#auto-fields').hidden = manual;
+      wpm.disabled = !manual;
+      minWpm.disabled = manual;
+      maxWpm.disabled = manual;
+      tolerance.value = manual ? '0.5' : '0.25';
+    }
+    mode.addEventListener('change', setMode);
     form.addEventListener('input', () => { generation++; clearResults(); });
     form.addEventListener('change', () => { generation++; clearResults(); });
     form.addEventListener('submit', async event => {
@@ -54,22 +76,45 @@
       const file = fileInput.files[0];
       if (!file) { status.textContent = 'Choose a WAV file.'; return; }
       if (file.size > maxFileBytes) { status.textContent = 'File exceeds this example’s 20 MiB limit.'; return; }
-      const options = {
-        wpm: document.querySelector('#wpm').valueAsNumber,
-        windowMs: document.querySelector('#window').valueAsNumber,
-        thresholdRatio: document.querySelector('#threshold').valueAsNumber,
-        tolerance: document.querySelector('#tolerance').valueAsNumber
-      };
+      const automatic = mode.value === 'auto';
+      const shared = { windowMs: document.querySelector('#window').valueAsNumber,
+        thresholdRatio: document.querySelector('#threshold').valueAsNumber, tolerance: tolerance.valueAsNumber };
+      const options = automatic ? { ...shared, minWpm: minWpm.valueAsNumber, maxWpm: maxWpm.valueAsNumber }
+        : { ...shared, wpm: wpm.valueAsNumber };
       status.textContent = 'Decoding locally…';
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
         if (request !== generation) return;
-        const result = decodeWav(bytes, options);
-        text.textContent = result.text;
-        morse.textContent = result.morse;
-        metadata.textContent = `${result.wpm} WPM · ${result.durationMs} ms · ${result.sampleRate} Hz · ${result.channels} channel(s)`;
+        const result = automatic ? decodeWavAuto(bytes, options) : decodeWav(bytes, options);
+        metadata.textContent = `${result.durationMs} ms · ${result.sampleRate} Hz · ${result.channels} channel(s)`;
         results.hidden = false;
-        status.textContent = 'Decoded locally.';
+        if (!automatic || result.status === 'decoded') {
+          text.textContent = result.text;
+          morse.textContent = result.morse;
+          metadata.textContent += ` · ${result.wpm} WPM`;
+          if (automatic) metadata.textContent += ` · feasible ${result.minWpm}–${result.maxWpm} WPM`;
+          status.textContent = 'Decoded locally.';
+        } else if (result.status === 'ambiguous') {
+          status.textContent = 'Ambiguous speed. Choose a candidate to retry manually.';
+          for (const candidate of result.candidates) {
+            const row = document.createElement('p');
+            row.textContent = `${candidate.wpm} WPM (${candidate.minWpm}–${candidate.maxWpm}): ${candidate.morse} ${candidate.supported ? candidate.text : '[unsupported Morse]'} `;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = 'Retry manually';
+            button.addEventListener('click', () => {
+              mode.value = 'manual'; setMode(); wpm.value = String(candidate.wpm);
+              generation++; clearResults(); form.requestSubmit();
+            });
+            row.append(button); candidates.append(row);
+          }
+        } else if (result.status === 'unsupported-morse') {
+          morse.textContent = result.candidate.morse;
+          metadata.textContent += ` · ${result.candidate.wpm} WPM · feasible ${result.candidate.minWpm}–${result.candidate.maxWpm} WPM`;
+          status.textContent = 'Timing detected, but the Morse code contains unsupported characters.';
+        } else {
+          status.textContent = result.status === 'no-signal' ? 'No signal detected.' : 'No matching Morse timing found.';
+        }
       } catch (error) {
         if (request !== generation) return;
         clearResults();
@@ -77,12 +122,8 @@
       }
     });
     async function copy(value) {
-      try {
-        await navigator.clipboard.writeText(value);
-        status.textContent = 'Copied to clipboard.';
-      } catch {
-        status.textContent = 'Clipboard unavailable; select and copy the result manually.';
-      }
+      try { await navigator.clipboard.writeText(value); status.textContent = 'Copied to clipboard.'; }
+      catch { status.textContent = 'Clipboard unavailable; select and copy the result manually.'; }
     }
     document.querySelector('#copy-text').addEventListener('click', () => copy(text.textContent));
     document.querySelector('#copy-morse').addEventListener('click', () => copy(morse.textContent));

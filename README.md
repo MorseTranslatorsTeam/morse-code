@@ -19,6 +19,7 @@ The character mappings follow [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1
 - Detect Morse timing from signal intervals when the WPM is known.
 - Decode clean PCM WAV audio to Morse and text when the WPM is known.
 - Estimate possible Morse speeds from signal intervals, reporting ambiguity.
+- Automatically decode clean WAV audio when its timing interpretation is unambiguous.
 - Report unsupported text and malformed Morse rather than silently dropping data.
 - Use the core without runtime dependencies.
 
@@ -303,6 +304,32 @@ else if (estimate.status === 'ambiguous') console.log(estimate.candidates);
 
 An estimate is not proof that the input is Morse or that the speed is exact. This energy-based pipeline is intended for clean, standard-timing signals and does not filter noise or detect frequency automatically.
 
+### `decodeWavAuto(input: Uint8Array, options?: MorseAutoDecodeOptions): MorseAutoDecodeResult`
+
+Parses and analyzes the audio once, then estimates timing and decodes text only when there is one supported interpretation. `MorseAutoDecodeOptions` combines `MorseSignalOptions` and `MorseWpmEstimateOptions`: defaults are `minWpm: 5`, `maxWpm: 60`, `windowMs: 5`, `thresholdRatio: 0.2`, and **`tolerance: 0.25`** dot units. This tolerance is specific to automatic decoding; the standalone estimator and manual detector retain their 0.5 defaults.
+
+Every `MorseAutoDecodeResult` includes `durationMs`, `sampleRate`, and `channels`. Its `status` distinguishes:
+
+- `decoded`: `text`, `morse`, `wpm`, `unitDurationMs`, `minWpm`, and `maxWpm`.
+- `ambiguous`: all feasible `candidates`, each retaining its `MorseWpmCandidate` fields and a `supported` flag; supported candidates also include `text`.
+- `unsupported-morse`: a unique timing `candidate` whose Morse is unsupported by the text decoder.
+- `no-signal` or `no-match`: no sound was detected, or no interpretation matched the bounds and tolerance.
+
+No candidates are discarded because of unsupported characters, and ambiguity is not resolved with a dictionary. Invalid WAV files or options throw the underlying errors; empty or silent valid audio returns `no-signal` after options are validated. Input bytes are not modified.
+
+```ts
+import { generateWav, decodeWavAuto } from './dist/index.js';
+
+const result = decodeWavAuto(generateWav('HELLO WORLD', { wpm: 20 }));
+if (result.status === 'decoded') console.log(result.text, result.wpm);
+else if (result.status === 'ambiguous') console.log(result.candidates);
+else console.log(result.status);
+```
+
+The Node.js example supports both `node examples/node-decode-wav.mjs input.wav 20` (manual) and `node examples/node-decode-wav.mjs input.wav auto` (automatic). Automatic mode optionally accepts minimum WPM, maximum WPM, window duration, threshold ratio, and tolerance in that order. Exit code 0 means decoded (or successful manual decoding), 2 means a valid automatic result needing attention (`ambiguous`, `no-signal`, `no-match`, or `unsupported-morse`), and 1 means invalid usage or an error. The browser example defaults to automatic mode and lets you retry an ambiguous candidate manually.
+
+Automatic decoding is intended for clean, standard-timing signals and may remain ambiguous. It does not detect frequency, filter noise, support MP3 or Farnsworth timing, or establish that a signal is Morse.
+
 ### WAV examples
 
 Build the project first with `npm ci` and `npm run build`. To generate a file with Node.js, run from the repository root:
@@ -351,7 +378,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 ## Current limitations
 
 - The core library does not provide a dedicated browser playback API. The browser example uses native HTML audio controls to play generated WAV files.
-- Audio decoding requires known WPM and clean signals; automatic WPM estimation is a separate API and is not integrated into `decodeWav()`. Noise filtering and Farnsworth timing are not implemented.
+- `decodeWav()` requires known WPM. `decodeWavAuto()` estimates speed but can return ambiguity; both require clean signals. Noise filtering and Farnsworth timing are not implemented.
 - WAV parsing does not support compressed WAV, IEEE float PCM, WAVE_FORMAT_EXTENSIBLE, or MP3.
 - Only the character set listed above is supported; unsupported characters cause an error.
 - Character boundaries must be explicit in Morse input. Decoding does not preserve case or the multiplication-sign alias.
@@ -361,7 +388,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 
 ## Roadmap
 
-Text conversion, WAV generation, known-WPM WAV decoding, separate WPM estimation, and Node.js and browser examples are implemented. Potential future work includes integrating automatic WPM estimation into decoding, frequency detection, noise handling, Farnsworth timing, expanded compatibility testing, and preparation for an npm release. These future features are not part of the current implementation.
+Text conversion, WAV generation, manual and automatic WAV decoding, and Node.js and browser examples are implemented. The v1.0.0 target includes frequency detection, noise filtering, irregular timing recovery, Farnsworth timing, MP3 and external-format adapters, and comprehensive compatibility testing before release. These future features are not part of the current implementation; no public v0.1.0 beta is planned.
 
 ## License
 
