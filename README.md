@@ -20,6 +20,7 @@ The character mappings follow [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1
 - Decode clean PCM WAV audio to Morse and text when the WPM is known.
 - Estimate possible Morse speeds from signal intervals, reporting ambiguity.
 - Automatically decode clean WAV audio when its timing interpretation is unambiguous.
+- Estimate prominent audio frequencies with a separate spectral-analysis API.
 - Report unsupported text and malformed Morse rather than silently dropping data.
 - Use the core without runtime dependencies.
 
@@ -330,6 +331,31 @@ The Node.js example supports both `node examples/node-decode-wav.mjs input.wav 2
 
 Automatic decoding is intended for clean, standard-timing signals and may remain ambiguous. It does not detect frequency, filter noise, support MP3 or Farnsworth timing, or establish that a signal is Morse.
 
+### `estimateMorseFrequency(audio: WavAudioData, options?: MorseFrequencyOptions): MorseFrequencyResult`
+
+Estimates prominent frequencies from normalized mono or stereo PCM; it is independent of `decodeWavAuto()` and does not identify Morse signals. `MorseFrequencyOptions` provides `minFrequency` (default 200 Hz), `maxFrequency` (default 2000 Hz), and `windowMs` (default 80 ms). These are implementation choices, not Morse standards. At low sample rates the default maximum is reduced to `0.475 * sampleRate` when lower than 2000 Hz; if the resulting range is empty, choose explicit valid bounds. Explicit bounds must be finite, positive, ordered, and at or below Nyquist. The rounded window must contain 16–65536 frames; invalid inputs or options throw `TypeError` or `RangeError`.
+
+The estimator removes each window's DC component, applies a Hann window, computes a bounded radix-2 FFT with at least 4× zero padding, and aggregates normalized power across windows and channels. Stereo channel powers are combined independently so opposite phases do not cancel. Partial windows need at least 16 frames and two cycles at the minimum search frequency to contribute; insufficient but nonconstant input returns `no-match`. Zero padding refines interpolation but does not improve the fundamental resolution of a short recording.
+
+Local peaks are refined by a quadratic fit to three log-power bins. A peak must reach 1% of the strongest peak across the spectrum; the strongest peak must also comprise at least 1.5% of total spectral-bin power. Search-boundary interpolation has an allowance of `0.001 * sampleRate / windowFrames` Hz and reported frequencies are clamped to the requested bounds. Peaks closer than `2 * sampleRate / windowFrames` Hz are treated as one; weaker harmonics below 25% of the strongest in-range peak are suppressed when a stronger fundamental is already selected.
+
+For recordings longer than 40 ms, a 0.5 ms block-energy scan compares mean-removed channel power with 0.25% of the highest block power within each FFT window. It identifies short active regions separately from surrounding silence. If every active region is at most 40 ms, each is analyzed on its own rather than treating the whole FFT window as sustained audio; regions shorter than the existing minimum frame/cycle requirement are ignored. At most 8192 active regions are retained; exceeding this limit returns `no-match`.
+
+For short windows or separately analyzed short bursts, zero-padded FFT bins alone are not treated as sufficient tonal evidence. The estimator fits the original samples to a sinusoid plus DC independently per channel and requires at least 98% of the combined AC energy to be explained. If two competing peaks each have at least 50% relative power, a two-sinusoid fit explaining at least 99.5% may instead support an ambiguous result. For windows longer than 10 ms, the fit can exclude up to 5 ms at each end while retaining at least 16 frames, reducing sensitivity to tone fades. These thresholds are heuristics, not probabilities or noise filtering.
+
+Each `MorseFrequencyCandidate` contains `frequencyHz` and `relativePower`, a peak score divided by the strongest candidate's score; it is not a probability. For ordinary FFT windows the score is bin power; for separately analyzed short bursts, it is the sum of each burst's relative peak power weighted by its mean-removed sample energy. Candidates below 10% relative power are omitted. `MorseFrequencyResult` is `estimated` when one peak dominates, `ambiguous` when multiple peaks have at least 50% relative power, `no-signal` for empty, constant, silent, or effectively silent input (AC RMS at most `1e-8`), or `no-match` when usable AC has insufficient tonal evidence or no in-range peak. Candidates are sorted by decreasing score, then increasing frequency.
+
+```ts
+import { generateWav, parseWav, estimateMorseFrequency } from './dist/index.js';
+
+const audio = parseWav(generateWav('HELLO WORLD', { frequency: 700 }));
+const result = estimateMorseFrequency(audio);
+if (result.status === 'estimated') console.log(result.frequencyHz); // approximately 700
+else if (result.status === 'ambiguous') console.log(result.candidates);
+```
+
+The analysis uses bounded memory per FFT window, but CPU time grows with the number of windows and FFT size; short-window fitting adds computation. The spectral and fit thresholds are heuristics: short or faded tones, closely spaced tones, harmonics, noise, and speech can be rejected or produce inaccurate or ambiguous results. Short observations cannot reliably distinguish every noise realization from a tone. This is not noise filtering, frequency tracking, or a guarantee of real-world decoding accuracy.
+
 ### WAV examples
 
 Build the project first with `npm ci` and `npm run build`. To generate a file with Node.js, run from the repository root:
@@ -388,7 +414,7 @@ npm run typecheck:examples   # Type-check example code without emitting files
 
 ## Roadmap
 
-Text conversion, WAV generation, manual and automatic WAV decoding, and Node.js and browser examples are implemented. The v1.0.0 target includes frequency detection, noise filtering, irregular timing recovery, Farnsworth timing, MP3 and external-format adapters, and comprehensive compatibility testing before release. These future features are not part of the current implementation; no public v0.1.0 beta is planned.
+Text conversion, WAV generation, manual and automatic WAV decoding, standalone frequency estimation, and Node.js and browser examples are implemented. The v1.0.0 target includes frequency-aware decoding, noise filtering, irregular timing recovery, Farnsworth timing, MP3 and external-format adapters, and comprehensive compatibility testing before release. These future features are not part of the current implementation; no public v0.1.0 beta is planned.
 
 ## License
 

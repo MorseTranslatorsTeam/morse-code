@@ -18,3 +18,5 @@ export { estimateMorseWpm } from './audio/index.js';
 export type { MorseWpmEstimateOptions, MorseWpmCandidate, MorseWpmEstimateResult } from './audio/index.js';
 export { decodeWavAuto } from './audio/index.js';
 export type { MorseAutoDecodeOptions, MorseAutoDecodeResult, MorseAutoDecodeCandidate, MorseAutoDecodeMetadata } from './audio/index.js';
+export { estimateMorseFrequency } from './audio/index.js';
+export type { MorseFrequencyOptions, MorseFrequencyCandidate, MorseFrequencyResult } from './audio/index.js';

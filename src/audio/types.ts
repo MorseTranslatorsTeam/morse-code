@@ -129,3 +129,21 @@ export type MorseAutoDecodeResult = MorseAutoDecodeMetadata & (
   | { status: 'unsupported-morse'; candidate: MorseWpmCandidate }
   | { status: 'no-signal' | 'no-match' }
 );
+
+/** Frequency search options in Hz and analysis window duration in milliseconds. */
+export interface MorseFrequencyOptions {
+  minFrequency?: number;
+  maxFrequency?: number;
+  windowMs?: number;
+}
+
+/** Relative power is a normalized peak score compared with the strongest candidate. */
+export interface MorseFrequencyCandidate {
+  frequencyHz: number;
+  relativePower: number;
+}
+
+export type MorseFrequencyResult =
+  | { status: 'estimated'; frequencyHz: number; candidates: MorseFrequencyCandidate[] }
+  | { status: 'ambiguous'; candidates: MorseFrequencyCandidate[] }
+  | { status: 'no-signal' | 'no-match' };
