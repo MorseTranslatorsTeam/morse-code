@@ -1,4 +1,5 @@
 import { encode } from '../encoder.js';
+import { resolveTiming } from './timing/farnsworth-timing.js';
 import type { MorseTimingOptions, MorseTimingResult, MorseTimingSegment } from './types.js';
 
 /**
@@ -17,12 +18,13 @@ export function createMorseTiming(text: string, options: MorseTimingOptions = {}
     throw new RangeError('WPM cannot be represented as a finite positive unit duration');
   }
 
+  const profile = resolveTiming(wpm, options.effectiveWpm, options.timingMode);
   const morse = encode(text);
   const segments: MorseTimingSegment[] = [];
   let totalDurationMs = 0;
 
-  function add(type: MorseTimingSegment['type'], units: number): void {
-    const durationMs = units * unitDurationMs;
+  function add(type: MorseTimingSegment['type'], units: number, extended = false): void {
+    const durationMs = units * (extended ? profile.gapUnitMs : unitDurationMs);
     const nextTotal = totalDurationMs + durationMs;
     if (!Number.isFinite(durationMs) || !Number.isFinite(nextTotal)) {
       throw new RangeError('Morse timing duration exceeds the supported numeric range');
@@ -34,9 +36,9 @@ export function createMorseTiming(text: string, options: MorseTimingOptions = {}
   if (morse) {
     const words = morse.split(' / ');
     words.forEach((word, wordIndex) => {
-      if (wordIndex > 0) add('silence', 7);
+      if (wordIndex > 0) add('silence', 7, true);
       word.split(' ').forEach((character, characterIndex) => {
-        if (characterIndex > 0) add('silence', 3);
+        if (characterIndex > 0) add('silence', 3, true);
         Array.from(character).forEach((symbol, symbolIndex) => {
           if (symbolIndex > 0) add('silence', 1);
           add('tone', symbol === '.' ? 1 : 3);

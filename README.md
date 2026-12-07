@@ -12,7 +12,7 @@ The character mappings follow [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1
 - Support letters, digits, É, and common punctuation.
 - Normalize whitespace and common alternative dot and dash symbols.
 - Validate Morse syntax and look up character mappings.
-- Generate tone and silence timing segments from text at a configurable speed.
+- Generate tone and silence timing segments from text at a configurable speed, including explicitly configured Farnsworth spacing.
 - Generate mono, 16-bit PCM WAV audio without runtime dependencies.
 - Parse mono or stereo integer PCM WAV into normalized, interleaved samples.
 - Analyze PCM energy to identify tone and silence intervals.
@@ -170,7 +170,7 @@ Converts ordinary text to a sequence of tone and silence segments using the exis
 
 The sequence has no leading or trailing silence. Empty or whitespace-only input returns an empty `segments` array and a total duration of zero. Unsupported text, invalid WPM, and values whose durations exceed JavaScript's numeric range throw `RangeError`. Durations use floating-point arithmetic and are not rounded.
 
-The PARIS speed reference counts 50 units, including the seven-unit gap after the word. Since this function omits trailing silence, `PARIS` alone produces 43 units.
+The PARIS speed reference counts 50 units, including the seven-unit gap after the word. Since this function omits trailing silence, `PARIS` alone produces 43 nominal units. Under Farnsworth timing, 31 use the character unit and 12 use the longer gap unit.
 
 ```ts
 import { createMorseTiming, type MorseTimingResult } from './dist/index.js';
@@ -188,17 +188,39 @@ console.log(timing.segments);
 
 The exported timing types are:
 
-- `MorseTimingOptions`: optional `wpm: number`.
+- `MorseTimingOptions`: optional character speed `wpm`, overall speed `effectiveWpm`, and `timingMode` (`'standard'` or `'farnsworth'`); see Farnsworth spacing below.
 - `MorseTimingSegment`: `type` (`'tone'` or `'silence'`), `units`, and `durationMs`.
 - `MorseTimingResult`: `wpm`, `unitDurationMs`, `totalDurationMs`, and an array of `segments`.
 
 For a longer example, see [`examples/audio-timing.ts`](examples/audio-timing.ts). Timing data does not itself contain audio samples.
 
+### Farnsworth spacing
+
+Farnsworth timing sends each character at the character speed `wpm`, while lengthening the gaps between characters and words to achieve a slower `effectiveWpm`. The same optional settings are accepted by `createMorseTiming()`, `generateWav()`, `detectMorseCode()`, and `decodeWav()`:
+
+```ts
+import { generateWav, decodeWav } from './dist/index.js';
+
+const wav = generateWav('HELLO WORLD', {
+  wpm: 20, effectiveWpm: 10, timingMode: 'farnsworth'
+});
+const decoded = decodeWav(wav, {
+  wpm: 20, effectiveWpm: 10, timingMode: 'farnsworth'
+});
+console.log(decoded.text); // HELLO WORLD
+```
+
+Both speeds must be finite and positive, and `effectiveWpm` must not exceed `wpm`. When omitted, `effectiveWpm` equals `wpm`; equal speeds produce standard timing. `timingMode` is optional: an explicitly slower effective speed selects extended spacing; `'farnsworth'` requires `effectiveWpm`, while `'standard'` requires equal speeds. Invalid settings throw `RangeError`. Decoding requires `wpm` and `effectiveWpm` to be supplied explicitly for Farnsworth; `decodeWavAuto()` does not infer Farnsworth timing.
+
+Using the [ARRL PARIS reference](https://www.arrl.org/files/file/Technology/x9004008.pdf), the dot unit is `1200 / wpm` milliseconds. Of the 50 reference units including the following word gap, 31 are character/intra-character units and 19 are character/word gap units. The gap multiplier is `(50 * wpm / effectiveWpm - 31) / 19`. Dots, dashes, and intra-character gaps use the dot unit; character and word gaps use 3 and 7 multiplied gap units. Effective speed is calibrated against PARIS, not the average speed of every message. As with standard timing, generated audio has no trailing word gap.
+
+`MorseTimingSegment.units` retains its nominal 1/3/7 value; for extended character and word gaps, `durationMs` uses the longer gap unit. WAV generation rounds cumulative time to the nearest sample frame, keeping boundary error within half a frame apart from floating-point accumulation. The detector's `tolerance` remains an absolute deviation in character dot units. A mismatched timing profile can sometimes match a different valid Morse sequence; it cannot always be detected without extra information.
+
 ### `generateWav(text: string, options?: MorseWavOptions): Uint8Array`
 
-Generates a mono, 16-bit little-endian PCM WAV file using the timing engine. The optional `MorseWavOptions` fields are `wpm` (default 20), `frequency` in Hz (default 600), `volume` (default 0.5), and `sampleRate` in Hz (default 44100). Volume must be finite and between 0 and 1 inclusive; sample rate must be a positive integer that fits the WAV header, and frequency must be finite, positive, and below half the sample rate. The timing engine validates WPM and text.
+Generates a mono, 16-bit little-endian PCM WAV file using the timing engine. The optional `MorseWavOptions` fields are character speed `wpm` (default 20), overall speed `effectiveWpm`, `timingMode` (`'standard'` or `'farnsworth'`), `frequency` in Hz (default 600), `volume` (default 0.5), and `sampleRate` in Hz (default 44100). `effectiveWpm` defaults to `wpm`; see Farnsworth spacing above for explicit slower spacing. Volume must be finite and between 0 and 1 inclusive; sample rate must be a positive integer that fits the WAV header, and frequency must be finite, positive, and below half the sample rate. The timing engine validates WPM and text.
 
-Tone edges use a short fade. Sample boundaries are rounded from cumulative timing units to avoid per-segment rounding drift. Empty text produces a valid WAV header with no audio data. Invalid options, output larger than the RIFF size limit, or segments too short to render at the selected sample rate throw `RangeError`. Very large files can also exceed available memory.
+Tone edges use a short fade. Sample boundaries are rounded from cumulative timing, avoiding independent per-segment rounding drift. Empty text produces a valid WAV header with no audio data. Invalid options, output larger than the RIFF size limit, or segments too short to render at the selected sample rate throw `RangeError`. Very large files can also exceed available memory.
 
 ```ts
 import { generateWav } from './dist/index.js';
@@ -245,7 +267,7 @@ This is an energy-based analyzer for clean signals, not a Morse decoder. Boundar
 
 ### `detectMorseCode(segments: readonly MorseSignalSegment[], options: MorseDetectionOptions): MorseDetectionResult`
 
-Detects Morse code from tone and silence segments at an explicitly supplied `wpm`. `MorseDetectionOptions` requires a finite positive `wpm` and optionally accepts `tolerance`, a finite absolute deviation in dot units from 0 to 0.5 inclusive (default 0.5). The detector uses `1200 / wpm` milliseconds per unit. It chooses the nearest valid duration: tones of 1 or 3 units represent dots or dashes; silence of 1, 3, or 7 units represents an element, character, or word gap. Durations outside the tolerance throw `RangeError` rather than being guessed.
+Detects Morse code from tone and silence segments at an explicitly supplied `wpm`. `MorseDetectionOptions` requires a finite positive character speed `wpm` and optionally accepts overall speed `effectiveWpm`, `timingMode` (`'standard'` or `'farnsworth'`), and `tolerance`, a finite absolute deviation in character dot units from 0 to 0.5 inclusive (default 0.5). `effectiveWpm` defaults to `wpm`; supply it explicitly to detect Farnsworth spacing. The detector uses `1200 / wpm` milliseconds per unit. It chooses the nearest valid duration: tones of 1 or 3 units represent dots or dashes; silence represents an element, character, or word gap; character and word gaps use the extended spacing when configured. Durations outside the tolerance throw `RangeError` rather than being guessed.
 
 Timing comparisons account for normal floating-point roundoff at tolerance boundaries. `MorseDetectionResult` contains `morse`, `wpm`, and `unitDurationMs`. Character codes are separated by spaces, and words by ` / `. Valid leading and trailing silence is ignored; an empty list or a single all-silent segment produces an empty code. Segment frame boundaries and time metadata must be valid and contiguous, and adjacent segments must alternate. The input is not mutated. The detector classifies timing only; `decode()` may reject an unsupported Morse character.
 
@@ -259,11 +281,11 @@ console.log(result.morse);        // .... . .-.. .-.. --- / .-- --- .-. .-.. -..
 console.log(decode(result.morse)); // HELLO WORLD
 ```
 
-This pipeline is intended for clean, standard-timing signals with known WPM. It does not automatically estimate speed; automatic frequency recognition, automatic filtering, and Farnsworth timing are not implemented in this pipeline.
+This pipeline is intended for clean signals with known timing parameters. It does not automatically estimate speed; automatic frequency recognition and automatic filtering are not implemented in this pipeline. Explicit Farnsworth spacing is supported as described below.
 
 ### `decodeWav(input: Uint8Array, options: MorseAudioDecodeOptions): MorseAudioDecodeResult`
 
-Decodes a clean integer PCM WAV by combining `parseWav()`, `analyzeMorseSignal()`, `detectMorseCode()`, and `decode()`. `MorseAudioDecodeOptions` extends the analysis and detection options: `wpm` is required, while `windowMs` defaults to 5, `thresholdRatio` to 0.2, and `tolerance` to 0.5 dot units. The input bytes are not modified.
+Decodes a clean integer PCM WAV by combining `parseWav()`, `analyzeMorseSignal()`, `detectMorseCode()`, and `decode()`. `MorseAudioDecodeOptions` extends the analysis and detection options: character speed `wpm` is required; overall speed `effectiveWpm` and `timingMode` (`'standard'` or `'farnsworth'`) are optional, while `windowMs` defaults to 5, `thresholdRatio` to 0.2, and `tolerance` to 0.5 character dot units. Supply `effectiveWpm` explicitly for Farnsworth decoding; it defaults to `wpm` for standard timing. The input bytes are not modified.
 
 The result contains `text`, `morse`, `wpm`, `unitDurationMs`, `durationMs`, `sampleRate`, and `channels`. Empty or silent WAV audio returns empty text and Morse with accurate metadata. Invalid WAV data, unsupported formats, invalid options, unrecognizable timing, and unsupported Morse characters propagate the underlying errors, including for empty or silent input. The parser supports mono and stereo integer PCM WAV at 8, 16, 24, or 32 bits.
 
@@ -285,7 +307,7 @@ node examples/node-decode-wav.mjs input.wav 20
 
 The positional arguments are the file path, required WPM, optional window duration in milliseconds, optional threshold ratio, and optional timing tolerance. To try the browser example, start the local HTTP server described above and open [http://127.0.0.1:8000/examples/browser-decode-wav.html](http://127.0.0.1:8000/examples/browser-decode-wav.html). The file is read locally; this example limits files to 20 MiB, but that limit is not imposed by the core API.
 
-Decoding requires a known WPM and clean, standard-timing signals. `decodeWav()` does not automatically estimate speed. Automatic frequency detection or filtering in this pipeline, speech recognition, microphone input, MP3, and Farnsworth timing are not supported.
+Decoding requires known timing and clean signals. `decodeWav()` does not automatically estimate speed or Farnsworth spacing. Automatic frequency detection or filtering in this pipeline, speech recognition, microphone input, and MP3 are not supported.
 
 ### `estimateMorseWpm(segments: readonly MorseSignalSegment[], options?: MorseWpmEstimateOptions): MorseWpmEstimateResult`
 
@@ -427,7 +449,7 @@ Choose a known appropriate WPM; ambiguous or unsuccessful frequency estimates re
 ## Current limitations
 
 - The core library does not provide a dedicated browser playback API. The browser example uses native HTML audio controls to play generated WAV files.
-- `decodeWav()` requires known WPM. `decodeWavAuto()` estimates speed but can return ambiguity; both work best with clean signals and do not automatically apply the standalone filter. Farnsworth timing is not implemented.
+- `decodeWav()` requires known WPM. `decodeWavAuto()` estimates speed but can return ambiguity; both work best with clean signals and do not automatically apply the standalone filter. Farnsworth decoding requires explicit speeds and uses `decodeWav()`, not `decodeWavAuto()`.
 - WAV parsing does not support compressed WAV, IEEE float PCM, WAVE_FORMAT_EXTENSIBLE, or MP3.
 - Only the character set listed above is supported; unsupported characters cause an error.
 - Character boundaries must be explicit in Morse input. Decoding does not preserve case or the multiplication-sign alias.
@@ -437,7 +459,18 @@ Choose a known appropriate WPM; ambiguous or unsuccessful frequency estimates re
 
 ## Roadmap
 
-Text conversion, WAV generation, manual and automatic WAV decoding, standalone frequency estimation and band-pass filtering, and Node.js and browser examples are implemented. The v1.0.0 target includes frequency-aware decoding, further noise handling, irregular timing recovery, Farnsworth timing, MP3 and external-format adapters, and comprehensive compatibility testing before release. These future features are not part of the current implementation; no public v0.1.0 beta is planned.
+The following capabilities are implemented:
+
+- Core text encoding and decoding.
+- WAV generation and manual WAV decoding.
+- Automatic standard-timing WAV decoding.
+- Standalone frequency estimation and band-pass noise filtering.
+- Explicit Farnsworth timing generation and decoding.
+- Node.js and browser examples.
+
+General adaptive or irregular timing recovery and automatic Farnsworth timing recognition are deferred to a future version. Neither is required for v1.0.0.
+
+The v1.0.0 plan includes MP3 and other audio-format adapters, subject to implementation and validation, followed by final API, compatibility, documentation, and package-release checks. No public v0.1.0 beta is planned.
 
 ## License
 

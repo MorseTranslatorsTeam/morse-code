@@ -1,3 +1,4 @@
+import { resolveTiming } from '../timing/farnsworth-timing.js';
 import { validateMorseSegments } from '../validate-segments.js';
 import type { MorseDetectionOptions, MorseDetectionResult, MorseSignalSegment } from '../types.js';
 
@@ -15,6 +16,7 @@ export function detectMorseCode(
   const unitDurationMs = 1200 / wpm;
   if (!Number.isFinite(unitDurationMs) || unitDurationMs <= 0) throw new RangeError('WPM produces an invalid unit duration');
 
+  const profile = resolveTiming(wpm, options.effectiveWpm, options.timingMode);
   validateMorseSegments(segments);
 
   const firstTone = segments.findIndex(segment => segment.type === 'tone');
@@ -26,7 +28,7 @@ export function detectMorseCode(
     const segment = segments[i]!;
     const units = segment.durationMs / unitDurationMs;
     if (!Number.isFinite(units)) throw new RangeError(`Unrecognized ${segment.type} duration at segment ${i}`);
-    const candidates = segment.type === 'tone' ? [1, 3] : [1, 3, 7];
+    const candidates = segment.type === 'tone' ? [1, 3] : [1, 3 * profile.spacingMultiplier, 7 * profile.spacingMultiplier];
     let closest = candidates[0]!;
     for (const candidate of candidates) {
       if (Math.abs(units - candidate) < Math.abs(units - closest)) closest = candidate;
@@ -37,8 +39,8 @@ export function detectMorseCode(
       throw new RangeError(`Unrecognized ${segment.type} duration at segment ${i}`);
     }
     if (segment.type === 'tone') morse += closest === 1 ? '.' : '-';
-    else if (closest === 3) morse += ' ';
-    else if (closest === 7) morse += ' / ';
+    else if (closest === candidates[1]) morse += ' ';
+    else if (closest === candidates[2]) morse += ' / ';
   }
   return { morse, wpm, unitDurationMs };
 }

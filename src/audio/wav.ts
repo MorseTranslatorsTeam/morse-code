@@ -22,14 +22,17 @@ export function generateWav(text: string, options: MorseWavOptions = {}): Uint8A
     throw new RangeError('Volume must be finite and between 0 and 1');
   }
 
-  const timing = createMorseTiming(text, { wpm: options.wpm });
+  const timing = createMorseTiming(text, { wpm: options.wpm, effectiveWpm: options.effectiveWpm, timingMode: options.timingMode });
   const samplesPerUnit = timing.unitDurationMs / 1000 * sampleRate;
   let units = 0;
+  let elapsedMs = 0;
+  const standardTiming = options.effectiveWpm === undefined || options.effectiveWpm === timing.wpm;
   let previous = 0;
   const boundaries: number[] = [];
   for (const segment of timing.segments) {
     units += segment.units;
-    const end = Math.round(units * samplesPerUnit);
+    elapsedMs += segment.durationMs;
+    const end = standardTiming ? Math.round(units * samplesPerUnit) : Math.round(elapsedMs / 1000 * sampleRate);
     if (!Number.isSafeInteger(end) || end > MAX_SAMPLES) {
       throw new RangeError('WAV data exceeds the RIFF size limit');
     }

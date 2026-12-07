@@ -1,6 +1,10 @@
 /** Timing settings using the conventional PARIS words-per-minute reference. */
 export interface MorseTimingOptions {
   wpm?: number;
+  /** Overall PARIS-reference WPM; defaults to character WPM. */
+  effectiveWpm?: number;
+  /** Defaults to standard, unless effectiveWpm specifies slower spacing. */
+  timingMode?: 'standard' | 'farnsworth';
 }
 
 /** A tone or silence, measured in dot units and milliseconds. */
@@ -67,6 +71,9 @@ export interface MorseSignalResult {
 export interface MorseDetectionOptions {
   wpm: number;
   tolerance?: number;
+  /** Overall PARIS-reference WPM for explicitly configured Farnsworth timing. */
+  effectiveWpm?: number;
+  timingMode?: 'standard' | 'farnsworth';
 }
 
 export interface MorseDetectionResult {
