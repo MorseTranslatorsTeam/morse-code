@@ -14,10 +14,11 @@ vi.mock('mpg123-decoder', () => ({
     terminate() { state.terminated++; }
   }
 }));
-import { decodeMp3 } from '../src/adapters/mp3/browser.js';
+import { decodeMp3, decodeMp3Morse, decodeMp3Auto } from '../src/adapters/mp3/browser.js';
 
 // Header accepted by validation; decoder implementation is a lifecycle test double.
-const fake = Uint8Array.of(0xff,0xfb,0x90,0);
+const fake = new Uint8Array(417);
+fake.set([0xff, 0xfb, 0x90, 0]);
 describe('browser worker lifecycle', () => {
   beforeEach(() => { state.mode='success'; state.created=state.terminated=state.freed=0; vi.stubGlobal('Worker', class {}); });
   afterEach(() => vi.unstubAllGlobals());
@@ -46,4 +47,40 @@ describe('browser worker lifecycle', () => {
     await expect(decodeMp3(fake, { maxFrames: 1 })).rejects.toThrow(RangeError);
     expect(state.terminated).toBe(1);
   });
+  it('limits simultaneous decodes and releases the limit on failure', async () => {
+    state.mode = 'hang';
+    vi.useFakeTimers();
+    try {
+      const first = expect(decodeMp3(fake, { maxConcurrent: 1 })).rejects.toThrow('timed out');
+      await expect(decodeMp3(fake, { maxConcurrent: 1 })).rejects.toThrow('concurrency limit');
+      await vi.advanceTimersByTimeAsync(30001);
+      await first;
+      state.mode = 'success';
+      await expect(decodeMp3(fake, { maxConcurrent: 1 })).resolves.toHaveProperty('frameCount', 3);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('honors the strictest concurrent limit when calls disagree', async () => {
+    state.mode = 'hang'; vi.useFakeTimers();
+    try {
+      const first = expect(decodeMp3(fake, { maxConcurrent: 1 })).rejects.toThrow('timed out');
+      await expect(decodeMp3(fake, { maxConcurrent: 2 })).rejects.toThrow('concurrency limit');
+      await vi.advanceTimersByTimeAsync(30001); await first;
+      state.mode = 'success'; await expect(decodeMp3(fake)).resolves.toHaveProperty('frameCount', 3);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('enforces options and third-argument limits for both browser decode APIs', async () => {
+    await expect(decodeMp3Morse(fake, { wpm: 20, maxInputBytes: 1 })).rejects.toThrow(RangeError);
+    await expect(decodeMp3Auto(fake, { maxInputBytes: 1 }, { maxInputBytes: 1000 })).rejects.toThrow(RangeError);
+  });
+  it('rejects a stricter incoming limit even if the first call allows more', async () => {
+    state.mode = 'hang'; vi.useFakeTimers();
+    try {
+      const first = expect(decodeMp3(fake, { maxConcurrent: 2 })).rejects.toThrow('timed out');
+      await expect(decodeMp3(fake, { maxConcurrent: 1 })).rejects.toThrow('concurrency limit');
+      await vi.advanceTimersByTimeAsync(30001); await first;
+    } finally { vi.useRealTimers(); }
+  });
+
 });

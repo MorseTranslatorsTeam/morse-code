@@ -63,7 +63,7 @@ console.log(decode(message));      // HELLO WORLD
 console.log(isValidMorse(message)); // true
 ```
 
-For a TypeScript example using the source entry point, see [`examples/basic-usage.ts`](examples/basic-usage.ts).
+For a TypeScript example using the source entry point, see [`examples/basic-usage.ts`](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/examples/basic-usage.ts).
 
 ## Encoding and decoding conventions
 
@@ -193,7 +193,7 @@ The exported timing types are:
 - `MorseTimingSegment`: `type` (`'tone'` or `'silence'`), `units`, and `durationMs`.
 - `MorseTimingResult`: `wpm`, `unitDurationMs`, `totalDurationMs`, and an array of `segments`.
 
-For a longer example, see [`examples/audio-timing.ts`](examples/audio-timing.ts). Timing data does not itself contain audio samples.
+For a longer example, see [`examples/audio-timing.ts`](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/examples/audio-timing.ts). Timing data does not itself contain audio samples.
 
 ### Farnsworth spacing
 
@@ -465,7 +465,7 @@ console.log(pcm.sampleRate, manual.text, automatic.status);
 
 Optional `Mp3Limits` arguments set `maxInputBytes` (default 16 MiB) and `maxFrames` (default 4,000,000); empty input, invalid limits, invalid headers, reported decoding errors, and exceeded limits throw. The adapter requires an MPEG Layer III header directly after an optional ID3v2 tag, and rejects free-format bitrates. Damaged files can sometimes yield partial audio without a decoder-reported error. MP3 coding artifacts and noise may affect Morse segmentation; correct text is not guaranteed. The complete compressed input and decoded PCM remain in memory. The Node adapter performs synchronous WASM decoding on the calling thread after initialization. The browser adapter decodes in a Web Worker and yields during PCM interleaving; subsequent Morse analysis runs on the main thread and can still cause delays. The browser Worker uses a blob URL; restrictive Content Security Policy or missing Web Worker/WebAssembly support can prevent initialization. Worker operations have a 30-second timeout. Sample-rate changes inside a stream are not reliably supported.
 
-The optional package is MIT-licensed, but its bundled `libmpg123` has its own [LGPL 2.1 license](https://www.mpg123.de/); see [third-party notices](THIRD_PARTY_NOTICES.md) and assess the decoder's complete notices and distribution obligations before shipping it. See [Node.js example](examples/node-mp3.mjs) (`node examples/node-mp3.mjs input.mp3 20`) and [browser example](examples/browser-mp3.html). Build first; serve the repository over HTTP for the browser example so its local import map can load the installed package. Bundled applications should resolve the optional dependency with their bundler.
+The optional package is MIT-licensed, but its bundled `libmpg123` has its own [LGPL 2.1 license](https://www.mpg123.de/); see [third-party notices](THIRD_PARTY_NOTICES.md) and assess the decoder's complete notices and distribution obligations before shipping it. See [Node.js example](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/examples/node-mp3.mjs) (`node examples/node-mp3.mjs input.mp3 20`) and [browser example](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/examples/browser-mp3.html). Build first; serve the repository over HTTP for the browser example so its local import map can load the installed package. Bundled applications should resolve the optional dependency with their bundler.
 
 ## Current limitations
 
@@ -496,3 +496,15 @@ The v1.0.0 plan includes final API, compatibility, documentation, and package-re
 ## License
 
 [MIT](LICENSE)
+
+### Input limits and MP3 integrity
+
+`parseWav`, `decodeWav`, and `decodeWavAuto` accept `maxInputBytes` (default 64 MiB) and `maxFrames` (default 16,000,000), checked before PCM allocation. Use smaller limits for untrusted files. MP3 limits also accept `maxConcurrent` (default 2 concurrent calls per module instance); applications should additionally control concurrency across workers and processes.
+
+MP3 results expose `integrity`: `declared-length-verified` means the MPEG frame count matches a Xing/Info declaration; `unverifiable` means no such count was available. These checks cannot prove the audio is complete or undamaged. Detectable incomplete frames and declared-length mismatches throw `RangeError`. Decoding accuracy is not guaranteed.
+
+### Analysis and MP3 adapter limits
+
+`maxAnalysisWindows` limits RMS windows (default 1,000,000); exceeding it throws `RangeError`. MP3 manual and automatic decode accept `maxInputBytes` and `maxFrames` in their options or third-argument limits; if both specify a limit, the smaller value applies. For overlapping MP3 decodes in one module instance, the smallest `maxConcurrent` among active calls and the new call applies until those calls finish. Separate module instances, workers and processes have independent limits.
+
+The MP3 frame scanner accepts an initial ID3v2 tag and a trailing ID3v1 tag. Trailing APEv2 and other non-ID3v1 metadata are not supported and are rejected. Xing/Info frame count is checked when available; VBRI counts are not checked.

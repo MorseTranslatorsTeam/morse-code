@@ -22,3 +22,5 @@ ffmpeg -f lavfi -i 'anullsrc=r=44100:cl=mono' -t 30 -b:a 32k tests/fixtures/mp3/
 ```
 
 Encoder versions and metadata can change the resulting bytes. The fixtures test actual MPEG decoding; the clean Morse timing comes from this project's generator, so they do not establish decoder accuracy on independently recorded audio.
+
+`hello-lame-vbr.mp3` is a LAME `-V 3` VBR re-encoding of the existing `hello-stereo-128.mp3` fixture, decoded to PCM with FFmpeg first. It is synthetic test audio, not a field recording.

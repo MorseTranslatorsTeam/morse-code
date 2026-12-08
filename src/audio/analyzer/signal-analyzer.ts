@@ -11,13 +11,16 @@ export function analyzeMorseSignal(audio: WavAudioData, options: MorseSignalOpti
   if (!Number.isSafeInteger(frameCount * channels) || samples.length !== frameCount * channels) {
     throw new RangeError('Sample length must equal frame count times channels');
   }
-  const { windowMs = 5, thresholdRatio = 0.2 } = options;
+  const { windowMs = 5, thresholdRatio = 0.2, maxAnalysisWindows = 1_000_000 } = options;
   if (!Number.isFinite(windowMs) || windowMs <= 0) throw new RangeError('Window duration must be finite and positive');
   if (!Number.isFinite(thresholdRatio) || thresholdRatio <= 0 || thresholdRatio > 1) {
     throw new RangeError('Threshold ratio must be finite and in (0, 1]');
   }
   const windowFrames = Math.max(1, Math.round((windowMs / 1000) * sampleRate));
   if (!Number.isSafeInteger(windowFrames)) throw new RangeError('Window duration exceeds the supported frame range');
+
+  if (!Number.isSafeInteger(maxAnalysisWindows) || maxAnalysisWindows < 1) throw new RangeError('Maximum analysis windows must be a positive safe integer');
+  if (Math.ceil(frameCount / windowFrames) > maxAnalysisWindows) throw new RangeError('Audio exceeds the analysis window limit');
 
   const levels: number[] = [];
   let peakRms = 0;

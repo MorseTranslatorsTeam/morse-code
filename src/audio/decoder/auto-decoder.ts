@@ -8,7 +8,7 @@ import type { MorseAutoDecodeCandidate, MorseAutoDecodeOptions, MorseAutoDecodeR
 /** Decode clean integer PCM WAV without guessing between feasible speeds. */
 export function decodeWavAuto(input: Uint8Array, options: MorseAutoDecodeOptions = {}): MorseAutoDecodeResult {
   if (!options || typeof options !== 'object') throw new TypeError('Automatic decoding options must be an object');
-  const audio = parseWav(input);
+  const audio = parseWav(input, options);
   return decodePcmAuto(audio, options);
 }
 

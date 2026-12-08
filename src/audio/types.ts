@@ -31,6 +31,12 @@ export interface MorseWavOptions extends MorseTimingOptions {
   sampleRate?: number;
 }
 
+/** Limits applied before WAV PCM allocation. */
+export interface WavParseOptions {
+  maxInputBytes?: number;
+  maxFrames?: number;
+}
+
 /** Integer PCM converted to normalized Float32 samples, interleaved by frame.
  * For stereo the layout is left, right, left, right, and so on. Float32
  * rounding can make the largest positive 32-bit PCM values equal to 1.
@@ -47,6 +53,8 @@ export interface WavAudioData {
 export interface MorseSignalOptions {
   windowMs?: number;
   thresholdRatio?: number;
+  /** Maximum RMS windows, defaults to 1,000,000. */
+  maxAnalysisWindows?: number;
 }
 
 /** Frame indices use an inclusive start and exclusive end. */
@@ -83,7 +91,7 @@ export interface MorseDetectionResult {
 }
 
 /** Options for decoding a clean PCM WAV with a known Morse speed. */
-export interface MorseAudioDecodeOptions extends MorseSignalOptions, MorseDetectionOptions {}
+export interface MorseAudioDecodeOptions extends MorseSignalOptions, MorseDetectionOptions, WavParseOptions {}
 
 export interface MorseAudioDecodeResult {
   text: string;
@@ -117,7 +125,7 @@ export type MorseWpmEstimateResult =
   | { status: 'no-signal' | 'no-match' };
 
 /** Automatic decoding options; unlike the standalone estimator, tolerance defaults to 0.25. */
-export interface MorseAutoDecodeOptions extends MorseSignalOptions, MorseWpmEstimateOptions {}
+export interface MorseAutoDecodeOptions extends MorseSignalOptions, MorseWpmEstimateOptions, WavParseOptions {}
 
 export type MorseAutoDecodeCandidate = MorseWpmCandidate & (
   | { supported: true; text: string }

@@ -89,3 +89,12 @@ describe('analyzeMorseSignal', () => {
     }
   );
 });
+
+describe('analysis window limits', () => {
+  it('checks the limit before allocating windows', () => {
+    const audio = { sampleRate: 1000, channels: 1, frameCount: 10, bitsPerSample: 16, samples: new Float32Array(10) };
+    expect(() => analyzeMorseSignal(audio, { windowMs: 0.001, maxAnalysisWindows: 9 })).toThrow(RangeError);
+    expect(analyzeMorseSignal(audio, { windowMs: 0.001, maxAnalysisWindows: 10 }).segments).toHaveLength(1);
+    expect(() => analyzeMorseSignal(audio, { maxAnalysisWindows: 0 })).toThrow(RangeError);
+  });
+});

@@ -1,12 +1,17 @@
-import type { WavAudioData } from '../types.js';
+import type { WavAudioData, WavParseOptions } from '../types.js';
 
 /**
  * Parse RIFF/WAVE integer PCM. Stereo samples remain interleaved left, right.
  * Extra bytes outside the declared RIFF container are ignored. Invalid or
  * unsupported input throws TypeError or RangeError.
  */
-export function parseWav(input: Uint8Array): WavAudioData {
+export function parseWav(input: Uint8Array, options: WavParseOptions = {}): WavAudioData {
   if (!(input instanceof Uint8Array)) throw new TypeError('WAV input must be a Uint8Array');
+  if (!options || typeof options !== 'object') throw new TypeError('WAV options must be an object');
+  const maxInputBytes = options.maxInputBytes ?? 64 * 1024 * 1024;
+  const maxFrames = options.maxFrames ?? 16_000_000;
+  if (!Number.isSafeInteger(maxInputBytes) || maxInputBytes < 1 || !Number.isSafeInteger(maxFrames) || maxFrames < 1) throw new RangeError('WAV limits must be positive safe integers');
+  if (input.byteLength > maxInputBytes) throw new RangeError('WAV input exceeds the input limit');
   const view = new DataView(input.buffer, input.byteOffset, input.byteLength);
   if (input.byteLength < 12) throw new RangeError('Truncated RIFF/WAVE header');
   const tag = (offset: number): string => String.fromCharCode(
@@ -56,6 +61,7 @@ export function parseWav(input: Uint8Array): WavAudioData {
   if (sampleRate * blockAlign !== byteRate) throw new RangeError('Invalid PCM byte rate');
   if (dataSize % blockAlign !== 0) throw new RangeError('Incomplete PCM sample frame');
 
+  if (dataSize / blockAlign > maxFrames) throw new RangeError('WAV input exceeds the frame limit');
   const sampleCount = dataSize / bytesPerSample;
   const samples = new Float32Array(sampleCount);
   for (let i = 0; i < sampleCount; i++) {

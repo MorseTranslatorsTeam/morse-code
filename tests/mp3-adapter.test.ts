@@ -42,4 +42,51 @@ describe('optional MP3 adapter', () => {
     await expect(decodeMp3(read('short-e.mp3'),{maxFrames:100})).rejects.toThrow(RangeError);
     await expect(decodeMp3(read('short-e.mp3'),{maxFrames:0})).rejects.toThrow(RangeError);
   });
+  it('rejects incomplete MP3 frames and declared-length truncation', async () => {
+    const bytes = read('hello-stereo-128.mp3');
+    await expect(decodeMp3Morse(bytes.subarray(0, Math.floor(bytes.length * .65)), { wpm: 20 })).rejects.toThrow(RangeError);
+    await expect(decodeMp3Auto(bytes.subarray(0, Math.floor(bytes.length * .5)))).rejects.toThrow(RangeError);
+    // Remove one complete frame; the Xing declaration still exposes the truncation.
+    let offset = bytes[0] === 0x49 ? 10 + bytes[6]! * 0x200000 + bytes[7]! * 0x4000 + bytes[8]! * 0x80 + bytes[9]! : 0;
+    const positions: number[] = [];
+    while (offset + 4 <= bytes.length && bytes[offset] === 0xff) {
+      positions.push(offset);
+      const b = bytes[offset + 1]!, c = bytes[offset + 2]!;
+      const rates = [44100, 48000, 32000], ratesKbps = [0,32,40,48,56,64,80,96,112,128,160,192,224,256,320];
+      if (((b >> 3) & 3) !== 3) break;
+      offset += Math.floor(144000 * ratesKbps[c >> 4]! / rates[(c >> 2) & 3]!) + ((c >> 1) & 1);
+    }
+    expect(positions.length).toBeGreaterThan(2);
+    await expect(decodeMp3(bytes.subarray(0, positions.at(-1)))).rejects.toThrow('declared length');
+  });
+  it('reports when frame-count metadata cannot verify integrity', async () => {
+    const bytes = read('hello-stereo-128.mp3').slice();
+    const tag = new TextEncoder().encode('Info');
+    const position = bytes.findIndex((_, index) => tag.every((value, j) => bytes[index + j] === value));
+    expect(position).toBeGreaterThan(0);
+    bytes.set(new TextEncoder().encode('None'), position);
+    expect((await decodeMp3(bytes)).integrity).toBe('unverifiable');
+  });
+
+  it('enforces both option and explicit MP3 limits, choosing the stricter value', async () => {
+    const bytes = read('short-e.mp3');
+    await expect(decodeMp3Morse(bytes, { wpm: 15, maxInputBytes: 1 })).rejects.toThrow(RangeError);
+    await expect(decodeMp3Auto(bytes, { maxFrames: 1 })).rejects.toThrow(RangeError);
+    await expect(decodeMp3Morse(bytes, { wpm: 15, maxInputBytes: 1 }, { maxInputBytes: bytes.length })).rejects.toThrow(RangeError);
+    await expect(decodeMp3Auto(bytes, { maxFrames: 1000000 }, { maxFrames: 1 })).rejects.toThrow(RangeError);
+  });
+  it('accepts ID3v1 and rejects unsupported APEv2 trailers', async () => {
+    const bytes = read('short-e.mp3');
+    const tagged = new Uint8Array(bytes.length + 128); tagged.set(bytes); tagged.set([84, 65, 71], bytes.length);
+    expect((await decodeMp3Morse(tagged, { wpm: 15 })).text).toBe('E');
+    const ape = new Uint8Array(bytes.length + 32); ape.set(bytes); ape.set(new TextEncoder().encode('APETAGEX'), bytes.length);
+    await expect(decodeMp3(ape)).rejects.toThrow(RangeError);
+  });
+
+  it('decodes independently encoded LAME VBR audio', async () => {
+    const result = await decodeMp3Morse(read('hello-lame-vbr.mp3'), { wpm: 20 });
+    expect(result.text).toBe('HELLO WORLD');
+    expect(result.integrity).toBe('declared-length-verified');
+  });
+
 });

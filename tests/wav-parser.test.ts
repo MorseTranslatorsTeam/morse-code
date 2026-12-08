@@ -17,6 +17,16 @@ function wav(bits: number, channels: number, data: number[], extra: number[][] =
   return Uint8Array.from([82, 73, 70, 70, body.length & 255, (body.length >>> 8) & 255, (body.length >>> 16) & 255, (body.length >>> 24) & 255, ...body]);
 }
 
+describe('WAV allocation limits', () => {
+  it('rejects oversized input and frame counts before allocation', () => {
+    const bytes = wav(8, 1, [128, 129, 130, 131]);
+    expect(() => parseWav(bytes, { maxInputBytes: bytes.length - 1 })).toThrow(RangeError);
+    expect(() => parseWav(bytes, { maxFrames: 3 })).toThrow(RangeError);
+    expect(parseWav(bytes, { maxFrames: 4 }).frameCount).toBe(4);
+    expect(() => parseWav(bytes, { maxFrames: 0 })).toThrow(RangeError);
+  });
+});
+
 describe('parseWav', () => {
   it('parses generated audio and empty data', () => {
     const audio = parseWav(generateWav('E'));

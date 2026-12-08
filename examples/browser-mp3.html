@@ -17,7 +17,13 @@
   <script type="module">
     import { decodeMp3Morse } from '../dist/adapters/mp3/browser.js';
     const file = document.querySelector('#file'), result = document.querySelector('#result');
-    document.querySelector('#decode').addEventListener('click', async () => {
+    let request = 0;
+    for (const input of document.querySelectorAll('input')) input.addEventListener('input', () => { request++; result.textContent = ''; });
+    const button = document.querySelector('#decode');
+    button.addEventListener('click', async () => {
+      if (button.disabled) return;
+      button.disabled = true;
+      const current = ++request;
       try {
         const selected = file.files[0];
         if (!selected) throw new Error('Choose an MP3 file.');
@@ -27,8 +33,10 @@
         const effective = document.querySelector('#effective').value;
         const options = effective ? { wpm, effectiveWpm: Number(effective) } : { wpm };
         const decoded = await decodeMp3Morse(new Uint8Array(await selected.arrayBuffer()), options);
+        if (current !== request) return;
         result.textContent = `${decoded.text} (${decoded.morse})`;
-      } catch (error) { result.textContent = error instanceof Error ? error.message : String(error); }
+      } catch (error) { if (current === request) result.textContent = error instanceof Error ? error.message : String(error); }
+      finally { button.disabled = false; }
     });
   </script>
 </body>
