@@ -41,7 +41,17 @@ Visit [MorseTranslators](https://morsetranslators.com/) to explore browser-based
 
 ## Getting started
 
-The package is **not published to npm** and is currently marked private. To work with it locally, clone the repository and build it:
+The package is **not published to npm** and is currently marked private. After a future npm release, the intended installation and import will be:
+
+```sh
+npm install morsetranslators
+```
+
+```ts
+import { encode, decode } from 'morsetranslators';
+```
+
+For now, to work with it locally, clone the repository and build it:
 
 ```bash
 git clone https://github.com/MorseTranslatorsTeam/morse-code.git
@@ -449,16 +459,22 @@ Choose a known appropriate WPM; ambiguous or unsuccessful frequency estimates re
 
 ### Optional MP3 adapter
 
-MP3 input is available through the separate `morse-code-toolkit/mp3`, `/mp3/node`, and `/mp3/browser` entry points. The Node entry uses the synchronous WASM decoder behind an asynchronous API; the browser entry runs decoding in a Web Worker. The generic entry selects the browser entry when the bundler enables the `browser` condition and otherwise selects Node. The core entry point does not import the optional decoder. Install [`mpg123-decoder`](https://www.npmjs.com/package/mpg123-decoder) separately (`npm install mpg123-decoder`). It is a WASM-based MPEG decoder; no native executable is required. This project is private and is not published to npm.
+MP3 input is available through the separate `morsetranslators/mp3`, `/mp3/node`, and `/mp3/browser` entry points. The Node entry uses the synchronous WASM decoder behind an asynchronous API; the browser entry runs decoding in a Web Worker. The generic entry selects the browser entry when the bundler enables the `browser` condition and otherwise selects Node. The core entry point does not import the optional decoder. Install [`mpg123-decoder`](https://www.npmjs.com/package/mpg123-decoder) separately (`npm install mpg123-decoder`). It is a WASM-based MPEG decoder; no native executable is required. This project is private and is not published to npm.
 
 ```ts
-import { decodeMp3, decodeMp3Morse, decodeMp3Auto } from 'morse-code-toolkit/mp3/node';
+import { decodeMp3, decodeMp3Morse, decodeMp3Auto } from 'morsetranslators/mp3/node';
 
 // bytes is a Uint8Array containing an MP3 file.
 const pcm = await decodeMp3(bytes);
 const manual = await decodeMp3Morse(bytes, { wpm: 20, effectiveWpm: 10 });
 const automatic = await decodeMp3Auto(bytes); // standard timing only
 console.log(pcm.sampleRate, manual.text, automatic.status);
+```
+
+For a browser bundle, use the browser-specific entry instead:
+
+```ts
+import { decodeMp3 } from 'morsetranslators/mp3/browser';
 ```
 
 `decodeMp3()` returns interleaved normalized `Float32Array` samples in the existing `WavAudioData` shape. The decoder returns **two channels even for mono input**; `bitsPerSample: 32` describes the resulting float representation, not the original lossy MP3's bit depth. Out-of-range PCM peaks are clipped to [-1, 1]. `decodeMp3Morse()` reuses the manual PCM pipeline and accepts the same known WPM and optional Farnsworth settings as `decodeWav()`. `decodeMp3Auto()` reuses the standard-timing automatic pipeline and may return ambiguity; it does not infer Farnsworth timing or apply filtering automatically.
