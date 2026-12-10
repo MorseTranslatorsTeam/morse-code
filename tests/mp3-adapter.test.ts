@@ -89,4 +89,18 @@ describe('optional MP3 adapter', () => {
     expect(result.integrity).toBe('declared-length-verified');
   });
 
+  it('decodes audio following an ID3v2.4 tag with a footer', async () => {
+    const input = read('short-e.mp3');
+    const start = input[0] === 0x49 && input[1] === 0x44 && input[2] === 0x33
+      ? 10 + input[6]! * 0x200000 + input[7]! * 0x4000 + input[8]! * 0x80 + input[9]! + ((input[5]! & 0x10) ? 10 : 0) : 0;
+    // One TIT2 text frame, without padding; footer mirrors the header.
+    const header = Uint8Array.of(0x49,0x44,0x33,4,0,0x10,0,0,0,12);
+    const frame = Uint8Array.of(0x54,0x49,0x54,0x32,0,0,0,2,0,0,0,0x45);
+    const footer = Uint8Array.of(0x33,0x44,0x49,4,0,0x10,0,0,0,12);
+    const tagged = new Uint8Array(header.length + frame.length + footer.length + input.length - start);
+    tagged.set(header); tagged.set(frame, 10); tagged.set(footer, 22); tagged.set(input.subarray(start), 32);
+    expect((await decodeMp3Morse(tagged, { wpm: 15 })).text).toBe('E');
+    await expect(decodeMp3(tagged.subarray(0, 29))).rejects.toThrow(RangeError);
+  });
+
 });
