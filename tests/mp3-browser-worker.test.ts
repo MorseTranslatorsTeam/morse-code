@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ mode: 'success', created: 0, terminated: 0, freed: 0 }));
+const state = vi.hoisted(() => ({ mode: 'success', created: 0, terminated: 0, freed: 0, removed: 0 }));
 vi.mock('mpg123-decoder', () => ({
   MPEGDecoderWebWorker: class {
     ready: Promise<void>;
     constructor() { state.created++; this.ready = state.mode === 'init-error' ? Promise.reject(new Error('init failed')) : state.mode === 'hang' ? new Promise(() => {}) : Promise.resolve(); }
     addEventListener() {}
+    removeEventListener() { state.removed++; }
     async decode() {
       if (state.mode === 'decode-error') throw new Error('decode failed');
       return { channelData: [Float32Array.of(.1, .2, .3), Float32Array.of(.1, .2, .3)], samplesDecoded: 3, sampleRate: 8000, errors: [] };
@@ -20,16 +21,16 @@ import { decodeMp3, decodeMp3Morse, decodeMp3Auto } from '../src/adapters/mp3/br
 const fake = new Uint8Array(417);
 fake.set([0xff, 0xfb, 0x90, 0]);
 describe('browser worker lifecycle', () => {
-  beforeEach(() => { state.mode='success'; state.created=state.terminated=state.freed=0; vi.stubGlobal('Worker', class {}); });
-  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => { state.mode='success'; state.created=state.terminated=state.freed=state.removed=0; vi.stubGlobal('Worker', class {}); });
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
   it('frees a successfully completed worker', async () => {
     expect((await decodeMp3(fake)).frameCount).toBe(3);
-    expect(state.created).toBe(1); expect(state.freed).toBe(1);
+    expect(state.created).toBe(1); expect(state.freed).toBe(1); expect(state.removed).toBe(2);
   });
   it.each(['init-error','decode-error'])('terminates on %s', async mode => {
     state.mode=mode;
     await expect(decodeMp3(fake)).rejects.toThrow();
-    expect(state.terminated).toBe(1); expect(state.freed).toBe(0);
+    expect(state.terminated).toBe(1); expect(state.freed).toBe(0); expect(state.removed).toBe(2);
   });
   it('terminates if worker cleanup fails', async () => {
     state.mode='close-error'; await expect(decodeMp3(fake)).rejects.toThrow('free failed');
@@ -81,6 +82,19 @@ describe('browser worker lifecycle', () => {
       await expect(decodeMp3(fake, { maxConcurrent: 1 })).rejects.toThrow('concurrency limit');
       await vi.advanceTimersByTimeAsync(30001); await first;
     } finally { vi.useRealTimers(); }
+  });
+
+  it('reports WASM CSP restrictions without creating a worker and releases its reservation', async () => {
+    const compile = vi.spyOn(WebAssembly, 'Module').mockImplementationOnce(() => { throw new WebAssembly.CompileError('Content Security Policy blocks wasm-eval'); });
+    await expect(decodeMp3(fake, { maxConcurrent: 1 })).rejects.toThrow('Content Security Policy');
+    expect(state.created).toBe(0);
+    compile.mockRestore();
+    await expect(decodeMp3(fake, { maxConcurrent: 1 })).resolves.toHaveProperty('frameCount', 3);
+  });
+  it('preserves unrelated WASM errors', async () => {
+    vi.spyOn(WebAssembly, 'Module').mockImplementationOnce(() => { throw new Error('unexpected failure'); });
+    await expect(decodeMp3(fake)).rejects.toThrow('unexpected failure');
+    expect(state.created).toBe(0);
   });
 
 });
