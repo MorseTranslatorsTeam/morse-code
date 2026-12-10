@@ -97,4 +97,22 @@ describe('browser worker lifecycle', () => {
     expect(state.created).toBe(0);
   });
 
+  it('reports Safari-style CSP instance failures before Worker creation and releases its reservation', async () => {
+    const original = new WebAssembly.CompileError("Refused to create a WebAssembly object because 'unsafe-eval' or 'wasm-unsafe-eval' is not an allowed source of script in the following Content Security Policy directive: script-src");
+    const instance = vi.spyOn(WebAssembly, 'Instance').mockImplementationOnce(function () { throw original; });
+    const failure = await decodeMp3(fake, { maxConcurrent: 1 }).catch(error => error);
+    expect(failure).toBeInstanceOf(Error);
+    expect(failure.message).toContain('Content Security Policy');
+    expect(failure.cause).toBe(original);
+    expect(state.created).toBe(0);
+    instance.mockRestore();
+    await expect(decodeMp3(fake, { maxConcurrent: 1 })).resolves.toHaveProperty('frameCount', 3);
+  });
+  it('preserves unrelated instance exceptions and does not create a Worker', async () => {
+    const original = new Error('instance initialization failed');
+    vi.spyOn(WebAssembly, 'Instance').mockImplementationOnce(function () { throw original; });
+    await expect(decodeMp3(fake)).rejects.toBe(original);
+    expect(state.created).toBe(0);
+  });
+
 });

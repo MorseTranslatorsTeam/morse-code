@@ -12,7 +12,8 @@ export async function decodeMp3(input: Uint8Array, limits: Mp3Limits = {}) {
     // Probe the minimal valid module before the upstream constructor starts an
     // unobservable asynchronous WASM compilation. No Worker exists yet.
     try {
-      new WebAssembly.Module(Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0));
+      const module = new WebAssembly.Module(Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0));
+      new WebAssembly.Instance(module);
     } catch (error) {
       if (error instanceof Error && /content.security.policy|\bcsp\b|wasm-eval/i.test(error.message)) {
         throw new Error('MP3 decoding was blocked by Content Security Policy. Check script-src wasm-unsafe-eval and worker-src blob.', { cause: error });
