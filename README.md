@@ -41,7 +41,7 @@ Visit [MorseTranslators](https://morsetranslators.com/) to explore browser-based
 
 ## Getting started
 
-The package is **not published to npm** and is currently marked private. After a future npm release, the intended installation and import will be:
+Install the package from npm:
 
 ```sh
 npm install morsetranslators
@@ -49,9 +49,13 @@ npm install morsetranslators
 
 ```ts
 import { encode, decode } from 'morsetranslators';
+
+const morse = encode('SOS');
+console.log(morse);         // ... --- ...
+console.log(decode(morse)); // SOS
 ```
 
-For now, to work with it locally, clone the repository and build it:
+To develop from source, clone the repository and build it:
 
 ```bash
 git clone https://github.com/MorseTranslatorsTeam/morse-code.git
@@ -459,7 +463,7 @@ Choose a known appropriate WPM; ambiguous or unsuccessful frequency estimates re
 
 ### Optional MP3 adapter
 
-MP3 input is available through the separate `morsetranslators/mp3`, `/mp3/node`, and `/mp3/browser` entry points. The Node entry uses the synchronous WASM decoder behind an asynchronous API; the browser entry runs decoding in a Web Worker. The generic entry selects the browser entry when the bundler enables the `browser` condition and otherwise selects Node. The core entry point does not import the optional decoder. Install [`mpg123-decoder`](https://www.npmjs.com/package/mpg123-decoder) separately (`npm install mpg123-decoder`). It is a WASM-based MPEG decoder; no native executable is required. This project is private and is not published to npm.
+MP3 input is available through the separate `morsetranslators/mp3`, `/mp3/node`, and `/mp3/browser` entry points. The Node entry uses the synchronous WASM decoder behind an asynchronous API; the browser entry runs decoding in a Web Worker. The generic entry selects the browser entry when the bundler enables the `browser` condition and otherwise selects Node. The core entry point does not import the optional decoder. Install the separately maintained [`mpg123-decoder`](https://www.npmjs.com/package/mpg123-decoder) dependency; the reviewed version is `npm install mpg123-decoder@1.0.3`. It is a WASM-based MPEG decoder; no native executable is required. The optional peer range is `^1.0.3`; future decoder versions should be reviewed again for compatibility and licensing.
 
 ```ts
 import { decodeMp3, decodeMp3Morse, decodeMp3Auto } from 'morsetranslators/mp3/node';
@@ -479,7 +483,7 @@ import { decodeMp3 } from 'morsetranslators/mp3/browser';
 
 `decodeMp3()` returns interleaved normalized `Float32Array` samples in the existing `WavAudioData` shape. The decoder returns **two channels even for mono input**; `bitsPerSample: 32` describes the resulting float representation, not the original lossy MP3's bit depth. Out-of-range PCM peaks are clipped to [-1, 1]. `decodeMp3Morse()` reuses the manual PCM pipeline and accepts the same known WPM and optional Farnsworth settings as `decodeWav()`. `decodeMp3Auto()` reuses the standard-timing automatic pipeline and may return ambiguity; it does not infer Farnsworth timing or apply filtering automatically.
 
-Optional `Mp3Limits` arguments set `maxInputBytes` (default 16 MiB) and `maxFrames` (default 4,000,000); empty input, invalid limits, invalid headers, reported decoding errors, and exceeded limits throw. The adapter requires an MPEG Layer III header directly after an optional ID3v2 tag, and rejects free-format bitrates. Damaged files can sometimes yield partial audio without a decoder-reported error. MP3 coding artifacts and noise may affect Morse segmentation; correct text is not guaranteed. The complete compressed input and decoded PCM remain in memory. The Node adapter performs synchronous WASM decoding on the calling thread after initialization. The browser adapter decodes in a Web Worker and yields during PCM interleaving; subsequent Morse analysis runs on the main thread and can still cause delays. The browser Worker uses a blob URL; restrictive Content Security Policy or missing Web Worker/WebAssembly support can prevent initialization. The browser adapter checks WebAssembly compilation before creating the Worker and reports recognizable CSP compilation failures immediately; browser CSP behavior and error messages vary. Worker operations have a 30-second timeout. Sample-rate changes inside a stream are not reliably supported.
+Optional `Mp3Limits` arguments set `maxInputBytes` (default 16 MiB) and `maxFrames` (default 4,000,000); empty input, invalid limits, invalid headers, reported decoding errors, and exceeded limits throw. The adapter requires an MPEG Layer III header directly after an optional ID3v2 tag, and rejects free-format bitrates. Damaged files can sometimes yield partial audio without a decoder-reported error. MP3 coding artifacts and noise may affect Morse segmentation; correct text is not guaranteed. The complete compressed input and decoded PCM remain in memory. The Node adapter performs synchronous WASM decoding on the calling thread after initialization. The browser adapter decodes in a Web Worker and yields during PCM interleaving; subsequent Morse analysis runs on the main thread and can still cause delays. The browser Worker uses a blob URL; restrictive Content Security Policy or missing Web Worker/WebAssembly support can prevent initialization. The browser adapter checks WebAssembly compilation and instantiation before creating the decoder Worker and reports recognizable CSP failures immediately; this preflight does not cover every CSP policy or browser configuration. Worker operations have a 30-second timeout. Sample-rate changes inside a stream are not reliably supported.
 
 The optional package is MIT-licensed, but its bundled `libmpg123` has its own [LGPL 2.1 license](https://www.mpg123.de/); see [third-party notices](THIRD_PARTY_NOTICES.md) and assess the decoder's complete notices and distribution obligations before shipping it. See [Node.js example](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/examples/node-mp3.mjs) (`node examples/node-mp3.mjs input.mp3 20`) and [browser example](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/examples/browser-mp3.html). Build first; serve the repository over HTTP for the browser example so its local import map can load the installed package. Bundled applications should resolve the optional dependency with their bundler.
 
@@ -492,26 +496,17 @@ The optional package is MIT-licensed, but its bundled `libmpg123` has its own [L
 - Character boundaries must be explicit in Morse input. Decoding does not preserve case or the multiplication-sign alias.
 - The package currently provides an ESM entry point, not a CommonJS entry point.
 - Node.js versions below 22 are not currently declared or tested as supported.
-- The package is private and has not been published to npm.
+- There is no public cancellation API for an in-progress decode.
+- Automatic Farnsworth recognition and general adaptive or irregular timing recognition are not supported.
+- Real-world noise and imperfect recordings can prevent accurate decoding. Optional MP3 decoding requires WebAssembly and, in browsers, appropriate Worker and CSP support.
 
 ## Roadmap
 
-The following capabilities are implemented:
-
-- Core text encoding and decoding.
-- WAV generation and manual WAV decoding.
-- Automatic standard-timing WAV decoding.
-- Standalone frequency estimation and band-pass noise filtering.
-- Explicit Farnsworth timing generation and decoding.
-- Node.js and browser examples.
-
-General adaptive or irregular timing recovery and automatic Farnsworth timing recognition are deferred to a future version. Neither is required for v1.0.0.
-
-The v1.0.0 plan includes final API, compatibility, documentation, and package-release checks. Other audio-format adapters remain future work. No public v0.1.0 beta is planned.
+Possible future improvements include broader audio-format adapters, more robust decoding of real-world recordings, and evaluation of adaptive timing recognition. These are areas for exploration, not guaranteed features or release commitments.
 
 ## License
 
-[MIT](LICENSE)
+The project’s own code is licensed under the [MIT License](LICENSE). Optional MP3 decoding uses a separately installed third-party decoder, which is not bundled in the core package. Its components have separate licensing considerations; see [third-party notices](THIRD_PARTY_NOTICES.md) and the included [mpg123 COPYING file](third-party/mpg123-COPYING.txt). Applications that distribute the optional decoder should assess the applicable terms for their distribution.
 
 ### Input limits and MP3 integrity
 

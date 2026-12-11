@@ -1,7 +1,7 @@
 {
   "name": "morsetranslators",
-  "version": "0.1.0",
-  "private": true,
+  "version": "1.0.0",
+  "private": false,
   "description": "A lightweight TypeScript toolkit for Morse code encoding, decoding, WAV audio generation, and audio decoding.",
   "type": "module",
   "main": "./dist/index.js",
@@ -28,7 +28,8 @@
   "files": [
     "dist",
     "THIRD_PARTY_NOTICES.md",
-    "third-party/mpg123-COPYING.txt"
+    "third-party/mpg123-COPYING.txt",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -60,5 +61,24 @@
   },
   "bugs": {
     "url": "https://github.com/MorseTranslatorsTeam/morse-code/issues"
+  },
+  "author": "MorseTranslators",
+  "keywords": [
+    "morse",
+    "morse-code",
+    "morse-code-translator",
+    "morse-code-encoder",
+    "morse-code-decoder",
+    "morse-code-audio",
+    "morse-code-audio-decoder",
+    "morse-code-generator",
+    "wav",
+    "mp3",
+    "typescript",
+    "signal-processing"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
   }
 }
