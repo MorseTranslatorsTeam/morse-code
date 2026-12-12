@@ -100,13 +100,13 @@ precedence over secondary-chart convenience.
 | Spanish | `LL` / `ll` | U+004C U+004C / U+006C U+006C | U+006C U+006C | None | S3; no distinct Spanish code recorded | Defer; multi-character sign with no verified ordinary mapping. |
 | German | `ß` / `ß` | U+00DF / U+00DF | U+00DF | None | S2 and S3; no distinct code recorded | Defer; uppercase is `SS`, so no general case folding or multi-character expansion is applied. |
 | French, Portuguese, Romanian, Vietnamese | `Â` / `â` | U+00C2 / U+00E2 | U+0061 U+0302 | None | S3; S4/S5 or S6/S7; no distinct code recorded | Defer; no verified mapping; do not strip the circumflex. |
-| French, Nordic | `Æ` / `æ` | U+00C6 / U+00E6 | U+00C6 | `.-.-` | S3; secondary group `Ä/Ą/Æ` | Collides with `Ä` and `Ą`; no Nordic or French national source; defer. |
+| French, Nordic | `Æ` / `æ` | U+00C6 / U+00E6 | U+00E6 | `.-.-` | S3; secondary group `Ä/Ą/Æ` | Collides with `Ä` and `Ą`; no Nordic or French national source; defer. |
 | French, Portuguese, Vietnamese | `Ê` / `ê` | U+00CA / U+00EA | U+0065 U+0302 | None | S3; no distinct code recorded | Defer; no verified mapping; do not strip the circumflex. |
 | French | `Ë` / `ë` | U+00CB / U+00EB | U+0065 U+0308 | None | S3; S4/S5; no distinct code recorded | Defer; no verified mapping. |
 | French | `Î` / `î` | U+00CE / U+00EE | U+0069 U+0302 | None | S3; S4/S5; no distinct code recorded | Defer; no verified mapping. |
 | French | `Ï` / `ï` | U+00CF / U+00EF | U+0069 U+0308 | None | S3; S4/S5; no distinct code recorded | Defer; no verified mapping. |
 | French, Portuguese, Slovak, Vietnamese | `Ô` / `ô` | U+00D4 / U+00F4 | U+006F U+0302 | None | S3; no distinct code recorded | Defer; no verified mapping. |
-| French | `Œ` / `œ` | U+0152 / U+0153 | U+0152 | None | S3; S4/S5; no distinct code recorded | Defer; do not manufacture a code or expand to `OE`. |
+| French | `Œ` / `œ` | U+0152 / U+0153 | U+0153 | None | S3; S4/S5; no distinct code recorded | Defer; do not manufacture a code or expand to `OE`. |
 | French | `Ù` / `ù` | U+00D9 / U+00F9 | U+0075 U+0300 | None | S3; S4/S5; no distinct code recorded | Defer; no verified mapping. |
 | French | `Û` / `û` | U+00DB / U+00FB | U+0075 U+0302 | None | S3; S4/S5; no distinct code recorded | Defer; no verified mapping. |
 | French, Portuguese, Turkish, Hungarian | `Ü` / `ü` | U+00DC / U+00FC | U+0075 U+0308 | `..--` | S2; S3; community language tables | Supported only in `spanish` and `german`. Collides with `Ŭ`; deferred in these profiles because no profile-specific national source establishes the subset. In Portuguese, S9 also removes the modern orthographic need. |
@@ -122,10 +122,10 @@ precedence over secondary-chart convenience.
 | Nordic: Swedish, Norwegian, Danish, Finnish | `Å` / `å` | U+00C5 / U+00E5 | U+0061 U+030A | `.--.-` | S2 historical `å`; S3 secondary group `Á/À/Å` | Collides with `Á` and `À`; no Nordic profile in this phase; defer. |
 | Nordic: Swedish, Finnish; Slovak | `Ä` / `ä` | U+00C4 / U+00E4 | U+0061 U+0308 | `.-.-` | S2 historical `ä`; S3 secondary group `Ä/Ą/Æ` | Supported only in `german`; collides with `Ą` and `Æ`; defer for these profiles. |
 | Nordic, Turkish, Czech, Slovak, Hungarian, Icelandic | `Ö` / `ö` | U+00D6 / U+00F6 | U+006F U+0308 | `---.` | S2 historical `ö`; S3 secondary group `Ó/Ö/Ø` | Supported only in `german`; collides with `Ó` and `Ø`; defer for these profiles. |
-| Nordic: Norwegian, Danish | `Æ` / `æ` | U+00C6 / U+00E6 | U+00C6 | `.-.-` | S3; secondary group `Ä/Ą/Æ` | Collides with `Ä` and `Ą`; defer. |
-| Nordic: Norwegian, Danish | `Ø` / `ø` | U+00D8 / U+00F8 | U+00D8 | `---.` | S3; secondary group `Ó/Ö/Ø` | Collides with `Ö` and `Ó`; defer. |
-| Icelandic | `Ð` / `ð` | U+00D0 / U+00F0 | U+00D0 | `..--.` | S3 secondary chart; no Icelandic national source | Secondary evidence only; defer. |
-| Icelandic | `Þ` / `þ` | U+00DE / U+00FE | U+00DE | `.--..` | S3 secondary chart; no Icelandic national source | Secondary evidence only; defer. |
+| Nordic: Norwegian, Danish | `Æ` / `æ` | U+00C6 / U+00E6 | U+00E6 | `.-.-` | S3; secondary group `Ä/Ą/Æ` | Collides with `Ä` and `Ą`; defer. |
+| Nordic: Norwegian, Danish | `Ø` / `ø` | U+00D8 / U+00F8 | U+00F8 | `---.` | S3; secondary group `Ó/Ö/Ø` | Collides with `Ö` and `Ó`; defer. |
+| Icelandic | `Ð` / `ð` | U+00D0 / U+00F0 | U+00F0 | `..--.` | S3 secondary chart; no Icelandic national source | Secondary evidence only; defer. |
+| Icelandic | `Þ` / `þ` | U+00DE / U+00FE | U+00FE | `.--..` | S3 secondary chart; no Icelandic national source | Secondary evidence only; defer. |
 | Icelandic, Czech, Slovak, Vietnamese | `Ý` / `ý` | U+00DD / U+00FD | U+0079 U+0301 | None | S3; no distinct code recorded | Defer; no verified mapping. |
 | Portuguese, Icelandic, Czech, Slovak, Hungarian, Vietnamese | `Í` / `í` | U+00CD / U+00ED | U+0069 U+0301 | None | S3; no distinct code recorded | Defer; no verified mapping. |
 | Portuguese, Icelandic, Czech, Slovak, Hungarian, Vietnamese | `Ú` / `ú` | U+00DA / U+00FA | U+0075 U+0301 | None | S3; no distinct code recorded | Defer; no verified mapping. |
@@ -137,7 +137,7 @@ precedence over secondary-chart convenience.
 | Polish | `Ą` / `ą` | U+0104 / U+0105 | U+0061 U+0328 | `.-.-` | S2/S3 historical extended-Latin group `Ä/Ą/Æ` | Collides with `Ä` and `Æ`; no Polish profile; defer. |
 | Polish | `Ć` / `ć` | U+0106 / U+0107 | U+0063 U+0301 | `-.-..` | S3; secondary group `Ç/Ć/Ĉ` | Collides with `Ç` and `Ĉ`; defer. |
 | Polish | `Ę` / `ę` | U+0118 / U+0119 | U+0065 U+0328 | `..-..` | S3 secondary chart | The secondary chart conflicts with the ITU `É` code; do not change the baseline; defer. |
-| Polish | `Ł` / `ł` | U+0141 / U+0142 | U+0141 | `.-..-` | S3; secondary group `È/Ł` | Collides with `È`; defer. |
+| Polish | `Ł` / `ł` | U+0141 / U+0142 | U+0142 | `.-..-` | S3; secondary group `È/Ł` | Collides with `È`; defer. |
 | Polish | `Ń` / `ń` | U+0143 / U+0144 | U+006E U+0301 | `--.--` | S3; secondary group `Ñ/Ń` | Collides with `Ñ`; defer. |
 | Polish | `Ś` / `ś` | U+015A / U+015B | U+0073 U+0301 | `...-...` | S3 secondary chart; no national source found | Secondary evidence only; defer. |
 | Polish | `Ź` / `ź` | U+0179 / U+017A | U+007A U+0301 | `--..-.` | S3 secondary chart; no national source found | Secondary evidence only; defer. |
@@ -159,7 +159,7 @@ precedence over secondary-chart convenience.
 | Romanian | `Ă` / `ă` | U+0102 / U+0103 | U+0061 U+0306 | None | S3; no Romanian Morse source found | Defer; no verified mapping. |
 | Romanian | `Ș` / `ș` | U+0218 / U+0219 | U+0073 U+0326 | None | S3; no Romanian Morse source found | Defer; no verified mapping. |
 | Romanian | `Ț` / `ț` | U+021A / U+021B | U+0074 U+0326 | None | S3; no Romanian Morse source found | Defer; no verified mapping. |
-| Dutch | `Ĳ` / `ĳ` | U+0132 / U+0133 | U+0132 | None | S1/S3; no dedicated Dutch Morse source | Defer; do not treat the ligature as a distinct code point mapping. |
+| Dutch | `Ĳ` / `ĳ` | U+0132 / U+0133 | U+0133 | None | S1/S3; no dedicated Dutch Morse source | Defer; do not treat the ligature as a distinct code point mapping. |
 | Dutch | `IJ` / `ij` | U+0049 U+004A / U+0069 U+006A | U+0069 U+006A | None | S1/S3; ordinary `I` + `J` | Defer; multi-character digraph requires an explicit tokenizer. |
 | Other Latin candidate | `Ĉ` / `ĉ` | U+0108 / U+0109 | U+0063 U+0302 | `-.-..` | S3; secondary group `Ç/Ć/Ĉ` | Collides with `Ç`; no first-set language profile; defer. |
 | Other Latin candidate | `Ĥ` / `ĥ` | U+0124 / U+0125 | U+0068 U+0302 | `----` | S3; grouped with the multi-character `CH` convention | Multi-character convention; no first-set language profile; defer. |
