@@ -9,6 +9,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const node = process.execPath;
 const tsc = join(root, 'node_modules', '.bin', process.platform === 'win32' ? 'tsc.cmd' : 'tsc');
+const fixture = join(root, 'tests', 'fixtures', 'mp3', 'hello-mono-64.mp3');
 const baselineDirectory = mkdtempSync(join(tmpdir(), 'morsetranslators-baseline-'));
 const candidateDirectory = mkdtempSync(join(tmpdir(), 'morsetranslators-candidate-'));
 const packDirectory = mkdtempSync(join(tmpdir(), 'morsetranslators-compat-pack-'));
@@ -26,6 +27,7 @@ function prepare(directory) {
       2
     )
   );
+  copyFileSync(fixture, join(directory, 'hello-mono-64.mp3'));
 }
 
 function compile(directory, file) {
@@ -48,7 +50,8 @@ function compile(directory, file) {
   );
 }
 
-const runtimeConsumer = `import assert from 'node:assert/strict';
+const probe = `import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import {
   createMorseTiming,
   decode,
@@ -64,7 +67,114 @@ import {
   parseWav
 } from 'morsetranslators';
 
-const output = {
+function capture(run) {
+  try {
+    return { ok: true, value: run() };
+  } catch (error) {
+    return {
+      ok: false,
+      name: error instanceof Error ? error.name : typeof error,
+      range: error instanceof RangeError,
+      message: error instanceof Error ? error.message : String(error)
+    };
+  }
+}
+
+function wav(segments, sampleRate = 8000) {
+  let frames = 0;
+  for (const [, durationMs] of segments) frames += Math.round((durationMs * sampleRate) / 1000);
+  const data = Buffer.alloc(frames * 2);
+  let frame = 0;
+  for (const [type, durationMs] of segments) {
+    const count = Math.round((durationMs * sampleRate) / 1000);
+    for (let index = 0; index < count; index++) {
+      const sample = type === 'tone'
+        ? Math.round(Math.sin((2 * Math.PI * 600 * frame) / sampleRate) * 0.5 * 32767)
+        : 0;
+      data.writeInt16LE(sample, frame * 2);
+      frame++;
+    }
+  }
+  const header = Buffer.alloc(44 + data.length);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + data.length, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(data.length, 40);
+  data.copy(header, 44);
+  return new Uint8Array(header);
+}
+
+const dots = (count, unitMs = 60) =>
+  wav(
+    [...Array(count)]
+      .flatMap((_, index) => index === 0
+        ? [['tone', unitMs]]
+        : [['silence', unitMs], ['tone', unitMs]])
+      .concat([['silence', unitMs * 3]])
+  );
+const tone = durationMs => wav([['tone', durationMs], ['silence', 300]]);
+
+function legacyCandidate(candidate) {
+  return {
+    wpm: candidate.wpm,
+    unitDurationMs: candidate.unitDurationMs,
+    minWpm: candidate.minWpm,
+    maxWpm: candidate.maxWpm,
+    morse: candidate.morse,
+    supported: candidate.supported,
+    text: candidate.supported ? candidate.text : undefined
+  };
+}
+
+function legacyAuto(result) {
+  const metadata = {
+    status: result.status,
+    durationMs: result.durationMs,
+    sampleRate: result.sampleRate,
+    channels: result.channels,
+    ...(result.integrity === undefined ? {} : { integrity: result.integrity })
+  };
+  if (result.status === 'decoded') {
+    return {
+      ...metadata,
+      text: result.text,
+      wpm: result.wpm,
+      unitDurationMs: result.unitDurationMs,
+      minWpm: result.minWpm,
+      maxWpm: result.maxWpm,
+      morse: result.morse
+    };
+  }
+  if (result.status === 'ambiguous') {
+    return { ...metadata, candidates: result.candidates.map(legacyCandidate) };
+  }
+  if (result.status === 'unsupported-morse') {
+    return { ...metadata, candidate: legacyCandidate(result.candidate) };
+  }
+  return metadata;
+}
+
+const rootModule = await import('morsetranslators');
+const mp3Module = await import('morsetranslators/mp3');
+const mp3NodeModule = await import('morsetranslators/mp3/node');
+const mp3BrowserModule = await import('morsetranslators/mp3/browser');
+const { decodeMp3, decodeMp3Auto, decodeMp3Morse } = mp3NodeModule;
+const mp3 = new Uint8Array(await readFile('hello-mono-64.mp3'));
+
+const manual = await decodeMp3Morse(mp3, { wpm: 20 });
+const automatic = await decodeMp3Auto(mp3);
+const pcm = await decodeMp3(mp3);
+
+const shared = {
   encode: encode('SOS'),
   decode: decode('... --- ...'),
   normalizeText: normalizeText('  Hello\\tworld  '),
@@ -77,16 +187,53 @@ const output = {
   parsedFrames: parseWav(generateWav('E', { wpm: 20, sampleRate: 8000 })).frameCount,
   wavText: decodeWav(generateWav('SOS', { wpm: 20, sampleRate: 8000 }), { wpm: 20 }).text
 };
-const automatic = decodeWavAuto(generateWav('SOS', { wpm: 20, sampleRate: 8000 }), {
-  minWpm: 19,
-  maxWpm: 21
-});
-output.autoStatus = automatic.status;
-output.autoText = automatic.status === 'decoded' ? automatic.text : undefined;
-assert.equal(output.encode, '... --- ...');
-assert.equal(output.decode, 'SOS');
-assert.equal(output.autoText, 'SOS');
-console.log(JSON.stringify(output));
+assert.equal(shared.encode, '... --- ...');
+assert.equal(shared.decode, 'SOS');
+
+console.log(JSON.stringify({
+  exports: {
+    root: Object.keys(rootModule).sort(),
+    mp3: Object.keys(mp3Module).sort(),
+    mp3Node: Object.keys(mp3NodeModule).sort(),
+    mp3Browser: Object.keys(mp3BrowserModule).sort()
+  },
+  shared,
+  mp3: {
+    manual: {
+      text: manual.text,
+      morse: manual.morse,
+      wpm: manual.wpm,
+      unitDurationMs: manual.unitDurationMs,
+      durationMs: manual.durationMs,
+      sampleRate: manual.sampleRate,
+      channels: manual.channels,
+      integrity: manual.integrity
+    },
+    auto: legacyAuto(automatic),
+    pcm: {
+      channels: pcm.channels,
+      sampleRate: pcm.sampleRate,
+      bitsPerSample: pcm.bitsPerSample,
+      frameCount: pcm.frameCount,
+      integrity: pcm.integrity
+    }
+  },
+  errors: {
+    unsupportedCharacter: capture(() => encode('😀')),
+    invalidMorse: capture(() => decode('........')),
+    invalidWav: capture(() => decodeWav(new Uint8Array([1, 2, 3])))
+  },
+  autoLegacy: {
+    decoded: legacyAuto(decodeWavAuto(generateWav('SOS', { wpm: 20, sampleRate: 8000 }), {
+      minWpm: 19,
+      maxWpm: 21
+    })),
+    ambiguous: legacyAuto(decodeWavAuto(tone(180))),
+    noSignal: legacyAuto(decodeWavAuto(wav([['silence', 500]]))),
+    noMatch: legacyAuto(decodeWavAuto(tone(100), { minWpm: 20, maxWpm: 20, tolerance: 0 })),
+    unsupportedMorse: legacyAuto(decodeWavAuto(dots(8), { minWpm: 20, maxWpm: 20 }))
+  }
+}));
 `;
 
 const defaultTypedConsumer = `import type {
@@ -157,7 +304,14 @@ void candidate;
 function installBaseline(directory) {
   execFileSync(
     npm,
-    ['install', '--ignore-scripts', '--no-audit', '--no-fund', 'morsetranslators@1.0.0'],
+    [
+      'install',
+      '--ignore-scripts',
+      '--no-audit',
+      '--no-fund',
+      'morsetranslators@1.0.0',
+      'mpg123-decoder@1.0.3'
+    ],
     { cwd: directory, stdio: 'inherit' }
   );
 }
@@ -166,15 +320,20 @@ function installCandidate(directory, tarball) {
   copyFileSync(tarball, join(directory, 'package.tgz'));
   execFileSync(
     npm,
-    ['install', '--ignore-scripts', '--no-audit', '--no-fund', './package.tgz'],
+    [
+      'install',
+      '--ignore-scripts',
+      '--no-audit',
+      '--no-fund',
+      './package.tgz',
+      'mpg123-decoder@1.0.3'
+    ],
     { cwd: directory, stdio: 'inherit' }
   );
 }
 
-function runRuntime(directory) {
-  return JSON.parse(
-    execFileSync(node, ['runtime.mjs'], { cwd: directory, encoding: 'utf8' }).trim()
-  );
+function runProbe(directory) {
+  return JSON.parse(execFileSync(node, ['probe.mjs'], { cwd: directory, encoding: 'utf8' }));
 }
 
 try {
@@ -190,7 +349,7 @@ try {
 
   for (const directory of [baselineDirectory, candidateDirectory]) {
     prepare(directory);
-    write(join(directory, 'runtime.mjs'), runtimeConsumer);
+    write(join(directory, 'probe.mjs'), probe);
     write(join(directory, 'default-consumer.ts'), defaultTypedConsumer);
     write(join(directory, 'exhaustive-consumer.ts'), exhaustiveConsumer);
     write(join(directory, 'construction-consumer.ts'), constructionConsumer);
@@ -199,9 +358,61 @@ try {
   installBaseline(baselineDirectory);
   installCandidate(candidateDirectory, tarball);
 
-  const baselineRuntime = runRuntime(baselineDirectory);
-  const candidateRuntime = runRuntime(candidateDirectory);
-  assert.deepEqual(candidateRuntime, baselineRuntime, 'Default runtime behavior changed');
+  const baseline = runProbe(baselineDirectory);
+  const candidate = runProbe(candidateDirectory);
+
+  assert.deepEqual(candidate.shared, baseline.shared, 'Default root runtime behavior changed');
+  assert.deepEqual(candidate.mp3, baseline.mp3, 'Default Node MP3 behavior changed');
+  assert.equal(candidate.mp3.manual.text, 'HELLO WORLD');
+  assert.equal(baseline.mp3.auto.status, 'decoded');
+  assert.equal(candidate.mp3.auto.status, 'decoded');
+
+  const entryPoints = ['root', 'mp3', 'mp3Node', 'mp3Browser'];
+  const exportReport = {};
+  for (const entry of entryPoints) {
+    const before = baseline.exports[entry];
+    const after = candidate.exports[entry];
+    const removed = before.filter(name => !after.includes(name));
+    const added = after.filter(name => !before.includes(name));
+    assert.deepEqual(removed, [], `Removed runtime exports from ${entry}: ${removed.join(', ')}`);
+    exportReport[entry] = { removed, added };
+  }
+
+  for (const [name, before] of Object.entries(baseline.errors)) {
+    const after = candidate.errors[name];
+    assert.equal(before.ok, false, `Baseline ${name} unexpectedly succeeded`);
+    assert.equal(after.ok, false, `Candidate ${name} unexpectedly succeeded`);
+    assert.equal(after.name, before.name, `${name} error type changed`);
+    assert.equal(after.range, true, `${name} is not a RangeError`);
+    assert.equal(before.range, true, `Baseline ${name} is not a RangeError`);
+  }
+  for (const name of ['invalidMorse', 'invalidWav']) {
+    assert.equal(
+      candidate.errors[name].message.startsWith(baseline.errors[name].message),
+      true,
+      `${name} message no longer preserves the legacy prefix`
+    );
+  }
+  assert.equal(candidate.errors.invalidWav.message, baseline.errors.invalidWav.message);
+  assert.match(candidate.errors.invalidMorse.message, /for profile "international"/u);
+  assert.match(candidate.errors.unsupportedCharacter.message, /U\+1F600/u);
+
+  assert.deepEqual(candidate.autoLegacy, baseline.autoLegacy, 'Legacy automatic-decode results changed');
+  assert.deepEqual(Object.keys(candidate.autoLegacy).sort(), [
+    'ambiguous',
+    'decoded',
+    'noMatch',
+    'noSignal',
+    'unsupportedMorse'
+  ]);
+  assert.equal(candidate.autoLegacy.decoded.status, 'decoded');
+  assert.equal(candidate.autoLegacy.ambiguous.status, 'ambiguous');
+  assert.equal(candidate.autoLegacy.noSignal.status, 'no-signal');
+  assert.equal(candidate.autoLegacy.noMatch.status, 'no-match');
+  assert.equal(candidate.autoLegacy.unsupportedMorse.status, 'unsupported-morse');
+  for (const [name, result] of Object.entries(candidate.autoLegacy)) {
+    assert.notEqual(result.status, 'ambiguous-morse', `${name} unexpectedly used ambiguous-morse`);
+  }
 
   const baselineDefault = compile(baselineDirectory, 'default-consumer.ts');
   const candidateDefault = compile(candidateDirectory, 'default-consumer.ts');
@@ -225,36 +436,22 @@ try {
     baselineConstruction.stderr || baselineConstruction.stdout
   );
   assert.notEqual(candidateConstruction.status, 0, 'Expected candidate construction to require reason');
-  assert.match(
-    `${candidateConstruction.stdout}${candidateConstruction.stderr}`,
-    /reason/u
-  );
-
-  const candidateExports = execFileSync(
-    node,
-    ['--input-type=module', '--eval', "import('morsetranslators').then(module => console.log(Object.keys(module).sort().join('\\n')))"],
-    { cwd: candidateDirectory, encoding: 'utf8' }
-  )
-    .trim()
-    .split('\n');
-  const baselineExports = execFileSync(
-    node,
-    ['--input-type=module', '--eval', "import('morsetranslators').then(module => console.log(Object.keys(module).sort().join('\\n')))"],
-    { cwd: baselineDirectory, encoding: 'utf8' }
-  )
-    .trim()
-    .split('\n');
-  const addedExports = candidateExports.filter(name => !baselineExports.includes(name));
-  const removedExports = baselineExports.filter(name => !candidateExports.includes(name));
-  assert.deepEqual(removedExports, [], `Removed runtime exports: ${removedExports.join(', ')}`);
+  assert.match(`${candidateConstruction.stdout}${candidateConstruction.stderr}`, /reason/u);
 
   console.log('compatibility matrix');
   console.log(`  published 1.0.0 -> current tarball (${pack.filename})`);
-  console.log('  default runtime outputs: identical');
+  console.log('  root and MP3 subpath runtime exports: no removals');
+  for (const entry of entryPoints) {
+    const { added } = exportReport[entry];
+    console.log(`    ${entry}: ${added.length ? `added ${added.join(', ')}` : 'no added exports'}`);
+  }
+  console.log('  default root text/WAV outputs: identical');
+  console.log('  default Node MP3 manual/auto decode (hello-mono-64.mp3): identical');
+  console.log('  automatic-decode legacy statuses: decoded, ambiguous, unsupported-morse, no-signal, no-match identical');
+  console.log('  error contracts: RangeError type preserved; legacy message prefixes kept; diagnostics add profile/code point');
   console.log('  typical non-exhaustive TypeScript consumer: compiles on both');
   console.log('  exhaustive status switch: fails on current tarball (new ambiguous-morse branch)');
   console.log('  literal unsupported candidate construction: fails on current tarball (required reason)');
-  console.log(`  added runtime exports: ${addedExports.join(', ')}`);
   console.log('Strict TypeScript source compatibility: breaking; SemVer recommendation: 2.0.0');
 } finally {
   rmSync(baselineDirectory, { recursive: true, force: true });

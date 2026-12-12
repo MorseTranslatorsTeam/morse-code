@@ -63,6 +63,11 @@ describe('decodeWav', () => {
     const float = pcm(16, 1, []); new DataView(float.buffer).setUint16(20, 3, true);
     expect(() => decodeWav(float, { wpm: 20 })).toThrow(/Unsupported WAV format/);
   });
+  it('preserves JavaScript missing-options error contracts', () => {
+    const callWithoutOptions = decodeWav as unknown as (input: Uint8Array) => unknown;
+    expect(() => callWithoutOptions(new Uint8Array(4))).toThrow(RangeError);
+    expect(() => callWithoutOptions(generateWav('E'))).toThrow(TypeError);
+  });
   it.each([undefined, 0, -1, NaN, Infinity])('rejects missing or invalid WPM for empty audio: %s', wpm => {
     expect(() => decodeWav(generateWav(''), { wpm } as never)).toThrow();
   });

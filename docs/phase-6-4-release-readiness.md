@@ -31,7 +31,7 @@ Commands were run from the repository root after `npm ci`.
 | Command | Actual result |
 | --- | --- |
 | `npm ci` | Passed; 0 vulnerabilities |
-| `npm test` | 19 files passed, 671 tests passed |
+| `npm test` | 19 files passed, 672 tests passed |
 | `npm run build` | Passed |
 | `npm run typecheck:examples` | Passed |
 | `npm run verify:package` | Passed; 78-file tarball |
@@ -118,11 +118,68 @@ decodes.
 ## Public API compatibility
 
 `scripts/verify-compatibility.mjs` installs the published `morsetranslators@1.0.0` and
-the current tarball in separate clean consumers. Default runtime outputs for the shared
-1.0.0 API are identical. No runtime export was removed. The following exports were
-added: `decodeCandidates`, `encodeOperationalSignal`, `encodeProsign`,
-`getOperationalSignal`, `getOperationalSignals`, `getProfile`, `getProsign`,
-`getProsigns`, and `listProfiles`.
+the current tarball in separate clean consumers, including the same reviewed optional
+peer, `mpg123-decoder@1.0.3`.
+
+### Entry-point export comparison
+
+Runtime export names are read from both packages for every public entry point.
+
+| Entry point | Removed exports | Added exports |
+| --- | --- | --- |
+| `morsetranslators` | None | `decodeCandidates`, `encodeOperationalSignal`, `encodeProsign`, `getOperationalSignal`, `getOperationalSignals`, `getProfile`, `getProsign`, `getProsigns`, `listProfiles` |
+| `morsetranslators/mp3` | None | None |
+| `morsetranslators/mp3/node` | None | None |
+| `morsetranslators/mp3/browser` | None | None |
+
+The subpath comparison covers runtime export names for the published 1.0.0 baseline and
+the candidate tarball. The baseline browser adapter was not executed in a browser during
+this comparison; browser execution is verified separately for the candidate package in
+Chrome. This matrix is a representative compatibility check, not a proof of complete
+behavioral equivalence for every option combination.
+
+### Default Node MP3 behavior
+
+Both packages decode the 1.0.0-supported `hello-mono-64.mp3` fixture without any new
+profile option:
+
+- `decodeMp3Morse(bytes, { wpm: 20 })` returns `HELLO WORLD` and the same Morse, timing, metadata, and integrity fields.
+- `decodeMp3Auto(bytes)` returns `status: 'decoded'` with the same text, timing, metadata, and integrity fields.
+- `decodeMp3(bytes)` returns the same channel count, sample rate, bit depth, frame count, and integrity.
+
+These normalized results are identical between 1.0.0 and the candidate tarball.
+
+### Error contracts
+
+| Scenario | Published 1.0.0 | Candidate |
+| --- | --- | --- |
+| `encode('😀')` | `RangeError`: `Unsupported character: "😀"` | `RangeError`: `Unsupported character "😀" (U+1F600) at UTF-16 offset 0 ...` |
+| `decode('........')` | `RangeError`: `Invalid Morse code: "........"` | `RangeError`: same prefix plus `for profile "international"` |
+| `decodeWav(new Uint8Array([1, 2, 3]))` without options | `RangeError`: `Truncated RIFF/WAVE header` | `RangeError`: `Truncated RIFF/WAVE header` |
+
+The error type is preserved. The invalid-Morse and invalid-WAV messages preserve their
+legacy prefixes; the unsupported-character message intentionally adds code point, offset,
+and profile diagnostics. The comparison initially found a real regression: the candidate
+read `options.profile` before validating input, so `decodeWav(invalidInput)` without an
+options object threw `TypeError` instead of `RangeError`. `decodeWav` now uses optional
+profile access, restoring the 1.0.0 missing-options contract; a regression test covers
+both invalid input (`RangeError`) and valid input without WPM (`TypeError`).
+
+### Legacy automatic-decode statuses
+
+The following `decodeWavAuto()` cases are constructed identically for both packages and
+normalized to the pre-6.3 fields before comparison:
+
+| Status | Construction | Result |
+| --- | --- | --- |
+| `decoded` | `SOS` WAV, 19–21 WPM bounds | Identical text, Morse, WPM, range, and metadata |
+| `ambiguous` | Single 180 ms tone | Identical candidate timing fields, `supported`, and decoded text |
+| `unsupported-morse` | Eight 60 ms dots, 20–20 WPM bounds | Identical timing candidate |
+| `no-signal` | 500 ms silence | Identical metadata |
+| `no-match` | 100 ms tone, 20–20 WPM, zero tolerance | Identical metadata |
+
+None of these default-International cases uses the new `ambiguous-morse` state, and the
+existing status meanings are unchanged.
 
 Two genuine TypeScript source-compatibility differences were reproduced.
 
@@ -186,7 +243,7 @@ Completed:
 - Real Spanish `Ñ` MP3 fixture in Node and Chrome.
 - Profile-aware WAV checks in Chrome.
 - CSP, unknown-profile, and input-limit rejection checks.
-- Published 1.0.0 compatibility comparison with minimal reproductions.
+- Published 1.0.0 compatibility comparison across all entry points, default MP3 calls, error contracts, and legacy automatic-decode statuses, with minimal TypeScript reproductions.
 - README, CHANGELOG, and Phase 6.4 report consistency review.
 
 Remaining before publishing:
