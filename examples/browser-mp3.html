@@ -18,8 +18,13 @@
   <script type="module">
     import { decodeMp3Morse } from '../dist/adapters/mp3/browser.js';
     const file = document.querySelector('#file'), result = document.querySelector('#result');
+    const profile = document.querySelector('#profile');
     let request = 0;
-    for (const input of document.querySelectorAll('input')) input.addEventListener('input', () => { request++; result.textContent = ''; });
+    const invalidate = () => { request++; result.textContent = ''; };
+    for (const control of document.querySelectorAll('input, select')) {
+      control.addEventListener('input', invalidate);
+      control.addEventListener('change', invalidate);
+    }
     const button = document.querySelector('#decode');
     button.addEventListener('click', async () => {
       if (button.disabled) return;
@@ -32,7 +37,7 @@
         result.textContent = 'Decoding…';
         const wpm = Number(document.querySelector('#wpm').value);
         const effective = document.querySelector('#effective').value;
-        const options = { ...(effective ? { wpm, effectiveWpm: Number(effective) } : { wpm }), profile: document.querySelector('#profile').value };
+        const options = { ...(effective ? { wpm, effectiveWpm: Number(effective) } : { wpm }), profile: profile.value };
         const decoded = await decodeMp3Morse(new Uint8Array(await selected.arrayBuffer()), options);
         if (current !== request) return;
         result.textContent = `${decoded.text} (${decoded.morse})`;

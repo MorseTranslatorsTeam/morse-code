@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Add a Phase 6.4 release-readiness report covering clean-consumer, browser, and public API compatibility evidence.
+- Expand `verify:package` to install the actual tarball with and without the optional MP3 peer, check root and MP3 subpath exports, Node/browser condition resolution, strict TypeScript declarations, and real Spanish `Ñ` MP3 decoding.
+- Add `verify:compatibility`, which compares the current tarball against the published `morsetranslators@1.0.0`, and `browser:smoke`, an optional Chrome DevTools protocol smoke test.
+- Clean `dist/` before building so stale generated files cannot enter a local tarball.
+- Compare runtime exports for the root and all three MP3 entry points, default Node MP3 manual/automatic decoding, representative error contracts, all legacy automatic-decode statuses, and MP3 subpath TypeScript compatibility against 1.0.0.
+- Restore the 1.0.0 missing-options contract for `decodeWav()`: invalid WAV input without an options object throws `RangeError` again instead of `TypeError`.
+- Fix the browser MP3 example so changing the profile clears stale results and invalidates in-flight requests.
+- Recommend a major next version for strict TypeScript source compatibility: `ambiguous-morse` adds a result branch that breaks exhaustive switches, and `supported: false` candidates now require `reason`. Default runtime behavior is unchanged.
 - Add opt-in text profiles for extended punctuation, historical Spanish and
   German extensions, and limited community-documented French and Portuguese
   subsets.
