@@ -10,6 +10,7 @@
 <body>
   <h1>Morse MP3 decoder</h1>
   <label>MP3 file <input id="file" type="file" accept="audio/mpeg,.mp3"></label>
+  <label>Profile <select id="profile"><option value="international">International</option><option value="extended-punctuation">Extended punctuation</option><option value="spanish">Spanish</option><option value="german">German</option><option value="french">French</option><option value="portuguese">Portuguese</option></select></label>
   <label>Character WPM <input id="wpm" type="number" min="1" value="20"></label>
   <label>Effective WPM (optional) <input id="effective" type="number" min="1"></label>
   <button id="decode">Decode</button>
@@ -31,7 +32,7 @@
         result.textContent = 'Decoding…';
         const wpm = Number(document.querySelector('#wpm').value);
         const effective = document.querySelector('#effective').value;
-        const options = effective ? { wpm, effectiveWpm: Number(effective) } : { wpm };
+        const options = { ...(effective ? { wpm, effectiveWpm: Number(effective) } : { wpm }), profile: document.querySelector('#profile').value };
         const decoded = await decodeMp3Morse(new Uint8Array(await selected.arrayBuffer()), options);
         if (current !== request) return;
         result.textContent = `${decoded.text} (${decoded.morse})`;

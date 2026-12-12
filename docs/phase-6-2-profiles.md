@@ -348,18 +348,14 @@ returned object does not mutate the internal profile.
 
 ## Audio Integration Boundary
 
-The profile layer is text-only in Phase 6.2. The existing timing and audio APIs
-continue to use the default international encoder. They do not accept a
-`profile` option and throw `RangeError` if one is supplied at runtime; they do
-not silently ignore it. The Node and browser MP3 wrappers reject the option
-before `decodeMp3()` starts input validation, Worker creation, or WASM decoding;
-the shared PCM pipeline still retains the same guard as defence in depth.
-
-A later audio phase can add a shared `MorseTextOptions`/profile resolver to
-`createMorseTiming()`, `generateWav()`, WAV decoding, automatic WAV decoding,
-and the optional MP3 adapters. That work must also define how a decoded audio
-token chooses among profile candidates and how ambiguity is surfaced in the
-audio result. No audio algorithm changed in this phase.
+The profile layer was text-only in Phase 6.2. The existing timing and audio APIs
+continued to use the default international encoder and rejected a `profile`
+option. That boundary is superseded by Phase 6.3, which passes built-in profiles
+through timing, WAV generation, WAV decoding, automatic decoding, and the
+optional MP3 adapters. See
+[`phase-6-3-audio-profiles.md`](phase-6-3-audio-profiles.md) for the current
+audio contract and ambiguity semantics. No signal-analysis or waveform
+algorithm changed in Phase 6.2.
 
 ## Compatibility Summary
 

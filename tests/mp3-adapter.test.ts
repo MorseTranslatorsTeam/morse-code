@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { decodeMp3, decodeMp3Morse, decodeMp3Auto } from '../src/adapters/mp3/index.js';
 import type { MorseAudioDecodeOptions, MorseAutoDecodeOptions } from '../src/audio/types.js';
+import type { MorseProfileId } from '../src/profiles.js';
 
 const read = (name: string) => new Uint8Array(readFileSync(new URL(`./fixtures/mp3/${name}`, import.meta.url)));
 
@@ -76,15 +77,18 @@ describe('optional MP3 adapter', () => {
     await expect(decodeMp3Morse(bytes, { wpm: 15, maxInputBytes: 1 }, { maxInputBytes: bytes.length })).rejects.toThrow(RangeError);
     await expect(decodeMp3Auto(bytes, { maxFrames: 1000000 }, { maxFrames: 1 })).rejects.toThrow(RangeError);
   });
-  it('rejects text profiles before MP3 input validation or decoding', async () => {
-    const profile = { wpm: 20, profile: 'spanish' } as unknown as MorseAudioDecodeOptions;
-    const autoProfile = { profile: 'spanish' } as unknown as MorseAutoDecodeOptions;
-    await expect(decodeMp3Morse(new Uint8Array(), profile)).rejects.toThrow(
-      /Audio APIs do not support text profiles/
+  it('accepts valid profiles and rejects unknown profiles before MP3 input validation or decoding', async () => {
+    await expect(decodeMp3Morse(new Uint8Array(), { wpm: 20, profile: 'spanish' })).rejects.toThrow(
+      /MP3 input is empty/
     );
-    await expect(decodeMp3Auto(new Uint8Array(), autoProfile)).rejects.toThrow(
-      /Audio APIs do not support text profiles/
+    await expect(decodeMp3Auto(new Uint8Array(), { profile: 'spanish' })).rejects.toThrow(
+      /MP3 input is empty/
     );
+    const profile = { wpm: 20, profile: 'missing' as MorseProfileId } as MorseAudioDecodeOptions;
+    const autoProfile = { profile: 'missing' as MorseProfileId } as MorseAutoDecodeOptions;
+    await expect(decodeMp3Morse(new Uint8Array(), profile)).rejects.toThrow(/Unknown Morse profile/);
+    await expect(decodeMp3Auto(new Uint8Array(), autoProfile)).rejects.toThrow(/Unknown Morse profile/);
+    expect((await decodeMp3Morse(read('short-e.mp3'), { wpm: 15, profile: 'spanish' })).text).toBe('E');
   });
   it('accepts ID3v1 and rejects unsupported APEv2 trailers', async () => {
     const bytes = read('short-e.mp3');

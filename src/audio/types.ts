@@ -1,5 +1,7 @@
+import type { MorseDecodeCandidate, MorseProfileOptions } from '../profiles.js';
+
 /** Timing settings using the conventional PARIS words-per-minute reference. */
-export interface MorseTimingOptions {
+export interface MorseTimingOptions extends MorseProfileOptions {
   wpm?: number;
   /** Overall PARIS-reference WPM; defaults to character WPM. */
   effectiveWpm?: number;
@@ -91,7 +93,8 @@ export interface MorseDetectionResult {
 }
 
 /** Options for decoding a clean PCM WAV with a known Morse speed. */
-export interface MorseAudioDecodeOptions extends MorseSignalOptions, MorseDetectionOptions, WavParseOptions {}
+export interface MorseAudioDecodeOptions
+  extends MorseSignalOptions, MorseDetectionOptions, WavParseOptions, MorseProfileOptions {}
 
 export interface MorseAudioDecodeResult {
   text: string;
@@ -125,11 +128,13 @@ export type MorseWpmEstimateResult =
   | { status: 'no-signal' | 'no-match' };
 
 /** Automatic decoding options; unlike the standalone estimator, tolerance defaults to 0.25. */
-export interface MorseAutoDecodeOptions extends MorseSignalOptions, MorseWpmEstimateOptions, WavParseOptions {}
+export interface MorseAutoDecodeOptions
+  extends MorseSignalOptions, MorseWpmEstimateOptions, WavParseOptions, MorseProfileOptions {}
 
 export type MorseAutoDecodeCandidate = MorseWpmCandidate & (
   | { supported: true; text: string }
-  | { supported: false }
+  | { supported: false; reason: 'unsupported-morse' }
+  | { supported: false; reason: 'ambiguous-morse'; ambiguous: MorseDecodeCandidate[] }
 );
 
 export interface MorseAutoDecodeMetadata {
@@ -141,6 +146,7 @@ export interface MorseAutoDecodeMetadata {
 export type MorseAutoDecodeResult = MorseAutoDecodeMetadata & (
   | ({ status: 'decoded'; text: string } & MorseWpmCandidate)
   | { status: 'ambiguous'; candidates: MorseAutoDecodeCandidate[] }
+  | { status: 'ambiguous-morse'; candidate: MorseWpmCandidate; ambiguous: MorseDecodeCandidate[] }
   | { status: 'unsupported-morse'; candidate: MorseWpmCandidate }
   | { status: 'no-signal' | 'no-match' }
 );
