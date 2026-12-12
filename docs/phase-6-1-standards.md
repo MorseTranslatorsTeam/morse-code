@@ -119,13 +119,15 @@ prosigns such as `<AR>` and `<SK>`. The supported run-together prosigns are:
 | --- | --- | --- | --- | --- | --- |
 | AR | `.-.-.` | End of message or transmission | IARU EOP 4th ed., 13.2.1 | IARU EOP 3rd ed., II.9.3 | ITU Cross or addition; `+` |
 | AS | `.-...` | Stand by; wait | Not restated in 4th ed. | IARU EOP 3rd ed., II.9.3 and II.9.9; ARRL ARES manual, p. 63 | ITU Wait |
-| BT | `-...-` | Separation between message parts | Not restated in 4th ed. | IARU EOP 3rd ed., II.9.14; ITU double hyphen | `=` |
+| BT | `-...-` | Separation between message parts | IARU EOP 4th ed., 13.3 | IARU EOP 3rd ed., II.9.14; ITU double hyphen | `=` |
 | SK | `...-.-` | End of contact or work | IARU EOP 4th ed., 13.7 | IARU EOP 3rd ed., II.9.3 and II.9.6 | ITU End of work |
 | HH | `........` | Error in sending; repeat the word where the error occurred, then continue | Not restated in 4th ed. | IARU EOP 3rd ed., II.9.20; ARRL ARES manual, p. 63 | ITU Error |
 
-The fourth edition does not restate every detail of AS, BT, and HH. Where the
-fourth edition is silent, the third edition is retained as a supplementary
-source rather than presented as current coverage.
+The fourth edition uses BT as a separator "like a comma in a sentence" in
+section 13.3 and throughout the CW example in section 13.8.2. It does not
+restate every detail of AS and HH; where the fourth edition is silent, the third
+edition is retained as a supplementary source rather than presented as current
+coverage.
 
 ### KN and BK
 

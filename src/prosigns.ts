@@ -29,7 +29,7 @@ const prosigns: readonly MorseProsign[] = Object.freeze([
     name: 'BT',
     code: '-...-',
     meaning: 'Separation between parts of a message or text.',
-    source: 'IARU Region 1 Ethics and Operating Procedures, II.9.14; ARRL ARES Field Resources Manual, p. 63',
+    source: 'IARU Region 1 Ethics and Operating Procedures, 4th ed., 13.3; 3rd ed., II.9.14; ARRL ARES Field Resources Manual, p. 63',
     sharedWith: 'ITU double hyphen / "="'
   },
   {
@@ -62,8 +62,9 @@ export function getProsigns(): MorseProsign[] {
 }
 
 /**
- * Look up a run-together prosign. KN and BK are deliberately absent because
- * IARU guidance sends their component letters with an inter-character space.
+ * Look up a supported run-together prosign. KN and BK are intentionally
+ * excluded because their run-together usage varies and is not formally
+ * standardized as a prosign.
  */
 export function getProsign(name: string): MorseProsign | undefined {
   const key = normalizeName(name);

@@ -9,7 +9,7 @@ import {
   getProsigns
 } from '../src/index.js';
 
-// IARU EOP 4th ed. (2026), 13.2.1 and 13.7; 3rd ed. II.9.9, II.9.14, II.9.20; ARRL ARES manual, p. 63.
+// IARU EOP 4th ed. (2026), 13.2.1, 13.3, and 13.7; 3rd ed. II.9.9, II.9.14, II.9.20; ARRL ARES manual, p. 63.
 const expected: Record<string, string> = {
   AR: '.-.-.',
   AS: '.-...',
