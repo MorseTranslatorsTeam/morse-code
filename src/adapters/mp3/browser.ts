@@ -1,5 +1,6 @@
 import { decodePcm } from '../../audio/decoder/audio-decoder.js';
 import { decodePcmAuto } from '../../audio/decoder/auto-decoder.js';
+import { rejectTextProfileOption } from '../../audio/profile-boundary.js';
 import { decodeMp3WithEngine, mergeMp3Limits } from './common.js';
 import type { Mp3Limits } from './common.js';
 import type { MorseAudioDecodeOptions, MorseAutoDecodeOptions } from '../../audio/types.js';
@@ -44,5 +45,13 @@ export async function decodeMp3(input: Uint8Array, limits: Mp3Limits = {}) {
       abort: () => { removeListeners(); worker.terminate(); } };
   }, true);
 }
-export async function decodeMp3Morse(input: Uint8Array, options: MorseAudioDecodeOptions, limits?: Mp3Limits) { const audio = await decodeMp3(input, mergeMp3Limits(options, limits)); return { ...decodePcm(audio, options), integrity: audio.integrity }; }
-export async function decodeMp3Auto(input: Uint8Array, options: MorseAutoDecodeOptions = {}, limits?: Mp3Limits) { const audio = await decodeMp3(input, mergeMp3Limits(options, limits)); return { ...decodePcmAuto(audio, options), integrity: audio.integrity }; }
+export async function decodeMp3Morse(input: Uint8Array, options: MorseAudioDecodeOptions, limits?: Mp3Limits) {
+  rejectTextProfileOption(options);
+  const audio = await decodeMp3(input, mergeMp3Limits(options, limits));
+  return { ...decodePcm(audio, options), integrity: audio.integrity };
+}
+export async function decodeMp3Auto(input: Uint8Array, options: MorseAutoDecodeOptions = {}, limits?: Mp3Limits) {
+  rejectTextProfileOption(options);
+  const audio = await decodeMp3(input, mergeMp3Limits(options, limits));
+  return { ...decodePcmAuto(audio, options), integrity: audio.integrity };
+}

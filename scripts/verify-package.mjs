@@ -91,6 +91,7 @@ assert.equal(
 assert.equal(getMorseCode('e\\u0301'), '..-..');
 assert.throws(() => encode('A😀B'), error => error instanceof RangeError && /U\\+1F600/.test(error.message));
 assert.equal(getProfile('spanish').alphabet.Ñ, '--.--');
+assert.equal(getProfile('international').aliases['×'], 'X');
 assert.equal(listProfiles().length, 6);
 assert.equal(getAlphabet({ profile: 'spanish' }).Ñ, '--.--');
 assert.equal(getMorseCode('ñ', { profile: 'spanish' }), '--.--');
@@ -135,10 +136,11 @@ const profileId: MorseProfileId = 'spanish';
 const profileOptions: MorseProfileOptions = { profile: profileId };
 const profile: MorseProfile | undefined = getProfile(profileId);
 const profiles: MorseProfile[] = listProfiles();
+const multiplicationAlias: string | undefined = getProfile('international')?.aliases['×'];
 const alphabet: string | undefined = getAlphabet(profileOptions).Ñ;
 const characterCode: string | undefined = getMorseCode('ñ', profileOptions);
 const candidates: MorseDecodeCandidate[] = decodeCandidates('--.--', profileOptions);
-console.log(code, text, prosignCode, signal?.code, prosign?.code, profile?.id, profiles.length, alphabet, characterCode, candidates[0]?.characters);
+console.log(code, text, prosignCode, signal?.code, prosign?.code, profile?.id, profiles.length, multiplicationAlias, alphabet, characterCode, candidates[0]?.characters);
 `
   );
   execFileSync(

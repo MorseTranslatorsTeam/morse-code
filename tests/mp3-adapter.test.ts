@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { decodeMp3, decodeMp3Morse, decodeMp3Auto } from '../src/adapters/mp3/index.js';
+import type { MorseAudioDecodeOptions, MorseAutoDecodeOptions } from '../src/audio/types.js';
 
 const read = (name: string) => new Uint8Array(readFileSync(new URL(`./fixtures/mp3/${name}`, import.meta.url)));
 
@@ -74,6 +75,16 @@ describe('optional MP3 adapter', () => {
     await expect(decodeMp3Auto(bytes, { maxFrames: 1 })).rejects.toThrow(RangeError);
     await expect(decodeMp3Morse(bytes, { wpm: 15, maxInputBytes: 1 }, { maxInputBytes: bytes.length })).rejects.toThrow(RangeError);
     await expect(decodeMp3Auto(bytes, { maxFrames: 1000000 }, { maxFrames: 1 })).rejects.toThrow(RangeError);
+  });
+  it('rejects text profiles before MP3 input validation or decoding', async () => {
+    const profile = { wpm: 20, profile: 'spanish' } as unknown as MorseAudioDecodeOptions;
+    const autoProfile = { profile: 'spanish' } as unknown as MorseAutoDecodeOptions;
+    await expect(decodeMp3Morse(new Uint8Array(), profile)).rejects.toThrow(
+      /Audio APIs do not support text profiles/
+    );
+    await expect(decodeMp3Auto(new Uint8Array(), autoProfile)).rejects.toThrow(
+      /Audio APIs do not support text profiles/
+    );
   });
   it('accepts ID3v1 and rejects unsupported APEv2 trailers', async () => {
     const bytes = read('short-e.mp3');

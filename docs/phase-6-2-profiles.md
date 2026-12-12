@@ -29,6 +29,10 @@ normalization contract.
   <https://pt.wikipedia.org/wiki/C%C3%B3digo_Morse>. This is community
   documentation with the same limitation and is used only for the Portuguese
   profile.
+- Portuguese Orthographic Agreement (1990), Base XIV:
+  <https://www.apcrsi.pt/dossiers_old/acordo_ortografico/acordo_ortografico_da_lingua_pt.pdf>.
+  It suppresses the diaeresis in Portuguese and adapted words; the mark is
+  retained only in derivatives of foreign proper names.
 - Unicode Standard Annex #15, *Unicode Normalization Forms*:
   <https://www.unicode.org/reports/tr15/>. All text and character lookup still
   use NFC only.
@@ -61,17 +65,46 @@ returns the canonical character in the selected profile.
 | `french` | U+00C8 / U+00E8 | `È` / `è` | `.-..-` | Morse Code World; French community table | Limited secondary evidence. `Ł` shares the code; only `È` is canonical in `french`. |
 | `portuguese` | U+00C0 / U+00E0 | `À` / `à` | `.--.-` | Morse Code World; Portuguese community table | Limited secondary evidence. `Á`/`Å` share the code; only `À` is canonical in `portuguese`. |
 | `portuguese` | U+00C7 / U+00E7 | `Ç` / `ç` | `-.-..` | Morse Code World; Portuguese community table | Limited secondary evidence. `Ć`/`Ĉ` share the code; only `Ç` is canonical in `portuguese`. |
-| `portuguese` | U+00DC / U+00FC | `Ü` / `ü` | `..--` | ITU 1949 §262; Portuguese community table | `Ŭ` shares this code. Only `Ü` is canonical in `portuguese`. |
 
 `É`/`é` is already part of the ITU baseline and remains canonical in every
 profile. The international typographic aliases (`’`, `–`, `−`, `“`, `”`) are
 also retained in every profile. They are aliases, not additional entries in
-`getAlphabet()`.
+`getAlphabet()`. The `× → X` alias is also exposed in `aliases`, while both
+`×` and `X` continue to encode as `-..-`.
 
 The em dash (`—`, U+2014) is not added as a text alias in this phase. It is
 still normalized to a dash only in Morse input for compatibility with existing
 audio/text normalization, so `encode('—')` remains unsupported rather than
 silently changing the default text behavior.
+
+## Per-Language Coverage Matrix
+
+This matrix records every language group requested by Issue #3. "Supported"
+means available through the named profile; it does not claim complete
+orthographic coverage. A character absent from the supported column is
+unsupported even if a secondary chart shows a possible pattern.
+
+| Language | Investigated characters | Supported in this release | Unsupported or deferred | Evidence and source | Collision / next verification |
+| --- | --- | --- | --- | --- | --- |
+| Spanish | `á é í ó ú ü ñ ¿ ¡ ch ll` | `É` (ITU); `Á Ñ Ü` (`spanish`) | `Í Ó Ú ¿ ¡ CH LL` | ITU 1949 §262; Morse Code World | `Ó` shares `---.` with `Ö`/`Ø`; inverted punctuation has no verified ordinary code. Verify national usage. |
+| German | `ä ö ü ß ch` | `Ä Ö Ü` (`german`) | `ß CH` | ITU 1949 §262; Morse Code World | `CH` is a digraph and `ß` has no verified code in the reviewed primary source. Further verification needed. |
+| French | `à â æ ç é è ê ë î ï ô œ ù û ü ÿ` | `É` (ITU); `À Ç È` (`french`) | `Â Æ Ê Ë Î Ï Ô Œ Ù Û Ü Ÿ` | Morse Code World; French community table | `À` shares `.--.-` with `Á`/`Å`; `Ç` shares `-.-..` with `Ć`/`Ĉ`; `Œ`/`Æ` have no verified code. Limited secondary evidence. |
+| Portuguese | `á â ã à ç é ê í ó ô õ ú ü` | `É` (ITU); `À Ç` (`portuguese`) | `Á Â Ã Ê Í Ó Ô Õ Ú Ü` | Portuguese community table; Morse Code World; 1990 Orthographic Agreement Base XIV | `Ã`/`Õ` lack verified distinct Morse mappings; `Ü` was removed because modern Portuguese suppresses the diaeresis except foreign-name derivatives. Further national verification needed. |
+| Italian | `à è é ì ò ù` | `É` (ITU) only | `À È Ì Ò Ù` | Morse Code World only | No verified Italian national/profile source; do not reuse French codes as Italian coverage. |
+| Swedish | `å ä ö` | None beyond international Latin | `Å Ä Ö` | Morse Code World; historical ITU 1949 pattern | `Ä` shares `.-.-` with `Æ`/`Ą`; `Ö` shares `---.` with `Ø`/`Ó`; no Swedish profile. |
+| Norwegian | `å æ ø` | None beyond international Latin | `Å Æ Ø` | Morse Code World; historical ITU 1949 pattern | `Æ`/`Ø` collide with German/Spanish candidates; no Norwegian profile. |
+| Danish | `æ ø å` | None beyond international Latin | `Æ Ø Å` | Morse Code World; historical ITU 1949 pattern | Same collision group as Norwegian; no Danish profile. |
+| Finnish | `ä ö å` | None beyond international Latin | `Ä Ö Å` | Morse Code World; historical ITU 1949 pattern | No Finnish-specific source selected; same collision group. |
+| Icelandic | `á ð é í ó ú ý þ æ ö` | `É` (ITU) only | `Á Ð Í Ó Ú Ý Þ Æ Ö` | Morse Code World; historical ITU 1949 pattern | `Ð` `..--.`, `Þ` `.--..`, `Æ` `.-.-`, and `Ö` `---.` are secondary only; no Icelandic profile. |
+| Turkish | `ç ğ ı ö ş ü` | None beyond international Latin | `Ç Ğ İ Ö Ş Ü` | Morse Code World only | `Ç`, `Ö`, and `Ü` have common candidate codes but no verified Turkish profile; `İ` case handling needs explicit review. |
+| Polish | `ą ć ę ł ń ó ś ź ż` | None beyond international Latin | `Ą Ć Ę Ł Ń Ó Ś Ź Ż` | Morse Code World; historical ITU 1949 pattern | Many candidates collide (`Ą/Ä`, `Ć/Ç`, `Ę/É`, `Ł/È`, `Ń/Ñ`, `Ó/Ö`); no Polish profile. |
+| Czech | `á č ď é ě í ň ó ř š ť ú ů ý ž` | `É` (ITU) only | `Á Č Ď Ě Í Ň Ó Ř Š Ť Ú Ů Ý Ž` | Morse Code World; partial historical table | `Š` is grouped with the `CH` pattern; most Czech letters lack verified mappings. |
+| Slovak | `á ä č ď é í ĺ ľ ň ó ô ŕ š ť ú ý ž` | `É` (ITU) only | `Á Ä Č Ď Í Ĺ Ľ Ň Ó Ô Ŕ Š Ť Ú Ý Ž` | Morse Code World; partial historical table | Same unresolved groups as Czech; no Slovak profile. |
+| Hungarian | `á é í ó ö ő ú ü ű` | `É` (ITU) only | `Á Í Ó Ö Ő Ú Ü Ű` | Morse Code World; historical ITU 1949 pattern | `Ó/Ö/Ü` are collision-prone; `Ő`/`Ű` have no verified mappings. |
+| Romanian | `ă â î ș ț` | None beyond international Latin | `Ă Â Î Ș Ț` | No verified Morse expansion found in reviewed sources | Requires a Romanian telegraph/amateur source before any mapping. |
+| Dutch | `A-Z`, `IJ` | International Latin `A-Z` | No dedicated accented extension; `IJ` remains ordinary `I` + `J` | ITU baseline; no dedicated Dutch Morse source | No current extension claim; explicit tokenization would be required for `IJ` as a unit. |
+| Vietnamese | `a à á ả ã ạ ă â đ ê ô ơ ư` and tone combinations | International Latin letters and `É` only | Vietnamese diacritics and `Đ`, `Ơ`, `Ư` | Morse Code World secondary only | No Vietnamese Morse profile; do not transliterate or strip tone marks implicitly. |
+| Indonesian | `A-Z`; loanword `é` | International Latin `A-Z` | No dedicated Indonesian extension | ITU baseline; no dedicated Indonesian Morse source | Standard Indonesian uses the Latin alphabet; no profile is needed for ordinary text. |
 
 ## Deferred and Rejected Candidates
 
@@ -89,6 +122,7 @@ is an interchangeable canonical character.
 | `Ń` | `--.--` | Defer | It collides with `Ñ`. |
 | `Ó` | `---.` | Defer | It collides with `Ö` and `Ø`. |
 | `Ŭ` | `..--` | Defer | It collides with `Ü`. |
+| `Ü` in Portuguese | `..--` | Defer for `portuguese` | Modern Portuguese suppresses the diaeresis except in foreign-name derivatives; it remains supported in `spanish` and `german` from their historical tables. |
 | `Ą` | `.-.-` | Defer | It collides with `Ä`/`Æ`. |
 | `Ć`, `Ĉ` | `-.-..` | Defer | They collide with `Ç`. |
 | `Ĥ`, `Š` | `----` | Defer | They collide with the multi-character `CH` convention and are not in the first verified set. |
@@ -169,8 +203,9 @@ returned object does not mutate the internal profile.
 The profile layer is text-only in Phase 6.2. The existing timing and audio APIs
 continue to use the default international encoder. They do not accept a
 `profile` option and throw `RangeError` if one is supplied at runtime; they do
-not silently ignore it. The MP3 adapters inherit the same boundary through the
-shared PCM decoding pipeline.
+not silently ignore it. The Node and browser MP3 wrappers reject the option
+before `decodeMp3()` starts input validation, Worker creation, or WASM decoding;
+the shared PCM pipeline still retains the same guard as defence in depth.
 
 A later audio phase can add a shared `MorseTextOptions`/profile resolver to
 `createMorseTiming()`, `generateWav()`, WAV decoding, automatic WAV decoding,

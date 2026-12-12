@@ -1,4 +1,9 @@
-import { getCodeCandidates, resolveProfile, type MorseProfileOptions } from './profiles.js';
+import {
+  getCodeCandidates,
+  resolveProfile,
+  type InternalProfile,
+  type MorseProfileOptions
+} from './profiles.js';
 import { normalizeMorse } from './normalize.js';
 
 /**
@@ -9,7 +14,11 @@ import { normalizeMorse } from './normalize.js';
  * codes cause a RangeError.
  */
 export function decode(morse: string, options: MorseProfileOptions = {}): string {
-  const profile = resolveProfile(options.profile);
+  return decodeWithProfile(morse, resolveProfile(options.profile));
+}
+
+/** @internal */
+export function decodeWithProfile(morse: string, profile: InternalProfile): string {
   const normalized = normalizeMorse(morse);
   if (!normalized) return '';
   const words = normalized.split(' / ');

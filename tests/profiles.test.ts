@@ -11,6 +11,11 @@ import {
   listProfiles,
   type MorseProfileId
 } from '../src/index.js';
+import { decodeWithProfile } from '../src/decoder.js';
+import {
+  createProfileForTesting,
+  decodeCandidatesWithProfile
+} from '../src/profiles.js';
 
 const extensionFixtures: Record<string, Record<string, string>> = {
   'extended-punctuation': {
@@ -37,8 +42,7 @@ const extensionFixtures: Record<string, Record<string, string>> = {
   },
   portuguese: {
     À: '.--.-',
-    Ç: '-.-..',
-    Ü: '..--'
+    Ç: '-.-..'
   }
 };
 
@@ -67,6 +71,7 @@ describe('profile catalog', () => {
   it('returns independent profile data', () => {
     const profile = getProfile('spanish')!;
     expect(profile.ambiguousCodes).toEqual([]);
+    expect(getProfile('international')!.aliases['×']).toBe('X');
     profile.alphabet.Ñ = 'changed';
     profile.aliases.ñ = 'A';
     profile.sources[0]!.title = 'changed';
@@ -106,6 +111,13 @@ describe('profile mappings', () => {
     expect(decode('--.--', { profile: 'spanish' })).toBe('Ñ');
   });
 
+  it('exposes the multiplication-sign alias and preserves its lookup behavior', () => {
+    expect(getProfile('international')!.aliases['×']).toBe('X');
+    expect(getMorseCode('×')).toBe('-..-');
+    expect(encode('×')).toBe('-..-');
+    expect(getAlphabet()['×']).toBeUndefined();
+  });
+
   it('does not apply a national mapping in the default profile', () => {
     for (const character of ['!', '&', 'Á', 'Ä', 'À', 'Ç', 'È', 'Ñ', 'Ö', 'Ü']) {
       expect(getMorseCode(character)).toBeUndefined();
@@ -117,6 +129,7 @@ describe('profile mappings', () => {
     expect(getMorseCode('Ñ', { profile: 'german' })).toBeUndefined();
     expect(getMorseCode('Ä', { profile: 'spanish' })).toBeUndefined();
     expect(getMorseCode('À', { profile: 'spanish' })).toBeUndefined();
+    expect(getMorseCode('Ü', { profile: 'portuguese' })).toBeUndefined();
     expect(() => decode('--.--', { profile: 'german' })).toThrow(RangeError);
     expect(() => decode('.--.-', { profile: 'spanish' })).not.toThrow();
     expect(() => decode('.--.-', { profile: 'german' })).toThrow(RangeError);
@@ -175,5 +188,18 @@ describe('profile mappings', () => {
     expect(alphabet['toString']).toBeUndefined();
     alphabet.Ñ = 'changed';
     expect(getMorseCode('Ñ', { profile: 'spanish' })).toBe('--.--');
+  });
+
+  it('records synthetic reverse collisions and handles them deterministically', () => {
+    const profile = createProfileForTesting([['Ȧ', '.-']]);
+    expect(profile.ambiguousCodes).toEqual([
+      { code: '.-', characters: ['A', 'Ȧ'] }
+    ]);
+    expect(() => decodeWithProfile('.-', profile)).toThrow(
+      /Ambiguous Morse code: "\.-" for profile "international"; candidates: A, Ȧ/
+    );
+    expect(decodeCandidatesWithProfile('.-', profile)).toEqual([
+      { wordIndex: 0, code: '.-', characters: ['A', 'Ȧ'] }
+    ]);
   });
 });

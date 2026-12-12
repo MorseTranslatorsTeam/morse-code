@@ -4,6 +4,8 @@
 
 - Add opt-in text profiles for extended punctuation and verified Spanish,
   German, French, and Portuguese character extensions.
+- Keep Portuguese `Ü` and unverified `Ã`/`Õ` mappings out of the opt-in
+  Portuguese profile.
 - Add `listProfiles()`, `getProfile()`, and token-level `decodeCandidates()`
   while preserving all default international APIs.
 - Reject text-profile options on audio APIs explicitly; audio remains

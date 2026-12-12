@@ -16,6 +16,7 @@ export const internationalEntries: readonly (readonly [string, string])[] = Obje
 // ITU-R M.1677-1 uses typographic glyphs for several ASCII punctuation signs.
 // Keep the canonical table ASCII-based, but accept these explicit input aliases.
 export const internationalTextAliases: Readonly<Record<string, string>> = Object.freeze({
+  '×': 'X',
   '’': "'",
   '–': '-',
   '−': '-',

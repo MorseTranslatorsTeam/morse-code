@@ -55,7 +55,8 @@ interface ProfileDefinition {
   readonly sources: readonly MorseProfileSource[];
 }
 
-interface InternalProfile {
+/** @internal */
+export interface InternalProfile {
   readonly id: MorseProfileId;
   readonly displayName: string;
   readonly description: string;
@@ -163,11 +164,10 @@ const definitions: readonly ProfileDefinition[] = Object.freeze([
   {
     id: 'portuguese',
     displayName: 'Portuguese Morse extensions',
-    description: 'The international character set plus the Portuguese extensions in the reviewed tables.',
+    description: 'The international character set plus the limited Portuguese accents in the reviewed tables.',
     entries: extraEntries(
       ['À', '.--.-'],
-      ['Ç', '-.-..'],
-      ['Ü', '..--']
+      ['Ç', '-.-..']
     ),
     sources: [ituMorseStandard, morseCodeWorldChart, portugueseReferenceTable]
   }
@@ -300,7 +300,6 @@ export function resolveProfile(id: string | undefined): InternalProfile {
 /** @internal Resolve the active profile and look up one normalized character. */
 export function lookupMorseCode(profile: InternalProfile, character: string): string | undefined {
   const normalized = character.normalize('NFC');
-  if (normalized === '×') return profile.alphabet.X;
   if (Object.hasOwn(profile.alphabet, normalized)) return profile.alphabet[normalized];
   if (Object.hasOwn(profile.aliases, normalized)) {
     return profile.alphabet[profile.aliases[normalized]!];
@@ -328,7 +327,14 @@ export function decodeCandidates(
   morse: string,
   options: MorseProfileOptions = {}
 ): MorseDecodeCandidate[] {
-  const profile = resolveProfile(options.profile);
+  return decodeCandidatesWithProfile(morse, resolveProfile(options.profile));
+}
+
+/** @internal */
+export function decodeCandidatesWithProfile(
+  morse: string,
+  profile: InternalProfile
+): MorseDecodeCandidate[] {
   const normalized = normalizeMorse(morse);
   if (!normalized) return [];
   const words = normalized.split(' / ');
@@ -344,5 +350,18 @@ export function decodeCandidates(
     }
   });
   return candidates;
+}
+
+/** @internal Create a synthetic profile for collision tests only. */
+export function createProfileForTesting(
+  extra: readonly (readonly [string, string])[]
+): InternalProfile {
+  return createProfile({
+    id: 'international',
+    displayName: 'Synthetic test profile',
+    description: 'Internal profile used to exercise reverse-collision handling.',
+    entries: extraEntries(...extra),
+    sources: []
+  });
 }
 
