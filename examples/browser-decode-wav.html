@@ -11,6 +11,7 @@
     <p>Decode clean, standard-timing Morse audio. Supports mono or stereo integer PCM WAV at 8, 16, 24, or 32 bits. Files stay on this device. This example limits files to 20 MiB.</p>
     <form id="decode-form">
       <p><label for="file">WAV file</label> <input id="file" type="file" accept=".wav,audio/wav" required></p>
+      <p><label for="profile">Profile</label> <select id="profile"><option value="international">International</option><option value="extended-punctuation">Extended punctuation</option><option value="spanish">Spanish</option><option value="german">German</option><option value="french">French</option><option value="portuguese">Portuguese</option></select></p>
       <p><label for="mode">Speed mode</label> <select id="mode"><option value="auto">Auto Detect</option><option value="manual">Manual WPM</option></select></p>
       <p id="manual-fields" hidden><label for="wpm">Speed (WPM)</label> <input id="wpm" type="number" min="0.01" step="any" value="20" required disabled></p>
       <div id="auto-fields">
@@ -81,6 +82,7 @@
         thresholdRatio: document.querySelector('#threshold').valueAsNumber, tolerance: tolerance.valueAsNumber };
       const options = automatic ? { ...shared, minWpm: minWpm.valueAsNumber, maxWpm: maxWpm.valueAsNumber }
         : { ...shared, wpm: wpm.valueAsNumber };
+      options.profile = document.querySelector('#profile').value;
       status.textContent = 'Decoding locally…';
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
@@ -98,7 +100,9 @@
           status.textContent = 'Ambiguous speed. Choose a candidate to retry manually.';
           for (const candidate of result.candidates) {
             const row = document.createElement('p');
-            row.textContent = `${candidate.wpm} WPM (${candidate.minWpm}–${candidate.maxWpm}): ${candidate.morse} ${candidate.supported ? candidate.text : '[unsupported Morse]'} `;
+            const outcome = candidate.supported ? candidate.text
+              : candidate.reason === 'ambiguous-morse' ? '[ambiguous characters]' : '[unsupported Morse]';
+            row.textContent = `${candidate.wpm} WPM (${candidate.minWpm}–${candidate.maxWpm}): ${candidate.morse} ${outcome} `;
             const button = document.createElement('button');
             button.type = 'button';
             button.textContent = 'Retry manually';
@@ -108,6 +112,14 @@
             });
             row.append(button); candidates.append(row);
           }
+        } else if (result.status === 'ambiguous-morse') {
+          morse.textContent = result.candidate.morse;
+          for (const candidate of result.ambiguous) {
+            const row = document.createElement('p');
+            row.textContent = `${candidate.code}: ${candidate.characters.join(', ')}`;
+            candidates.append(row);
+          }
+          status.textContent = 'Timing detected, but a Morse token maps to multiple characters in this profile.';
         } else if (result.status === 'unsupported-morse') {
           morse.textContent = result.candidate.morse;
           metadata.textContent += ` · ${result.candidate.wpm} WPM · feasible ${result.candidate.minWpm}–${result.candidate.maxWpm} WPM`;

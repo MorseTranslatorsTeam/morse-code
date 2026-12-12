@@ -9,8 +9,11 @@
   Portuguese profile.
 - Add `listProfiles()`, `getProfile()`, and token-level `decodeCandidates()`
   while preserving all default international APIs.
-- Reject text-profile options on audio APIs explicitly; audio remains
-  international-only in this release.
+- Pass built-in text profiles through timing, WAV generation, WAV decoding,
+  automatic WAV decoding, and the optional Node/browser MP3 adapters while
+  preserving `international` as the default.
+- Distinguish automatic WPM ambiguity from profile character ambiguity with
+  the additive `ambiguous-morse` result and per-candidate reasons.
 - Add a Phase 6.2 provenance, collision, and audio-boundary report.
 - Add NFC normalization for canonical-equivalent text and character lookup.
 - Add ITU operational-signal and verified amateur-radio prosign APIs without changing ordinary decoding.

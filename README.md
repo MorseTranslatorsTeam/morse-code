@@ -49,7 +49,7 @@ Opt-in profiles are available through the optional `profile` option:
 | `french` | `À Ç È` | Limited community-documented subset; not an official national alphabet |
 | `portuguese` | `À Ç` | Limited community-documented subset; not an official national alphabet |
 
-The profile system is text-only in this release. Audio APIs continue to use the default international character set and throw `RangeError` if a `profile` option is supplied rather than silently ignoring it. The `CH` digraph and German `ß` are deliberately deferred because they cannot be added without an explicit tokenization policy or stronger provenance. See [the Phase 6.2 profile report](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-2-profiles.md) for per-character sources, collision analysis, and deferred coverage. The earlier [Phase 6.1 standards audit](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-1-standards.md) remains the reference for the ITU baseline and prosign design.
+The selected profile is also used by timing, WAV generation, WAV decoding, automatic WAV decoding, and the optional MP3 adapters. Omitting `profile` keeps every audio API on `international`; unknown profile ids throw `RangeError` before expensive decoding or allocation. Audio decoding never guesses a language or falls back across profiles. The `CH` digraph and German `ß` are deliberately deferred because they cannot be added without an explicit tokenization policy or stronger provenance. See [the Phase 6.2 profile report](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-2-profiles.md) for per-character sources, collision analysis, and deferred coverage, and [the Phase 6.3 audio report](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-3-audio-profiles.md) for the audio data flow and ambiguity contract. The earlier [Phase 6.1 standards audit](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-1-standards.md) remains the reference for the ITU baseline and prosign design.
 
 ## Try Morse Code Online
 
@@ -265,7 +265,7 @@ console.log(timing.segments);
 
 The exported timing types are:
 
-- `MorseTimingOptions`: optional character speed `wpm`, overall speed `effectiveWpm`, and `timingMode` (`'standard'` or `'farnsworth'`); see Farnsworth spacing below.
+- `MorseTimingOptions`: optional character speed `wpm`, overall speed `effectiveWpm`, `timingMode` (`'standard'` or `'farnsworth'`), and profile `profile` (default `international`); see Farnsworth spacing below.
 - `MorseTimingSegment`: `type` (`'tone'` or `'silence'`), `units`, and `durationMs`.
 - `MorseTimingResult`: `wpm`, `unitDurationMs`, `totalDurationMs`, and an array of `segments`.
 
@@ -295,7 +295,7 @@ Using the [ARRL PARIS reference](https://www.arrl.org/files/file/Technology/x900
 
 ### `generateWav(text: string, options?: MorseWavOptions): Uint8Array`
 
-Generates a mono, 16-bit little-endian PCM WAV file using the timing engine. The optional `MorseWavOptions` fields are character speed `wpm` (default 20), overall speed `effectiveWpm`, `timingMode` (`'standard'` or `'farnsworth'`), `frequency` in Hz (default 600), `volume` (default 0.5), and `sampleRate` in Hz (default 44100). `effectiveWpm` defaults to `wpm`; see Farnsworth spacing above for explicit slower spacing. Volume must be finite and between 0 and 1 inclusive; sample rate must be a positive integer that fits the WAV header, and frequency must be finite, positive, and below half the sample rate. The timing engine validates WPM and text.
+Generates a mono, 16-bit little-endian PCM WAV file using the timing engine. The optional `MorseWavOptions` fields are character speed `wpm` (default 20), overall speed `effectiveWpm`, `timingMode` (`'standard'` or `'farnsworth'`), `frequency` in Hz (default 600), `volume` (default 0.5), `sampleRate` in Hz (default 44100), and `profile` (default `international`). `effectiveWpm` defaults to `wpm`; see Farnsworth spacing above for explicit slower spacing. Volume must be finite and between 0 and 1 inclusive; sample rate must be a positive integer that fits the WAV header, and frequency must be finite, positive, and below half the sample rate. The timing engine resolves the profile, validates WPM, and encodes text with the selected character set before allocating WAV samples.
 
 Tone edges use a short fade. Sample boundaries are rounded from cumulative timing, avoiding independent per-segment rounding drift. Empty text produces a valid WAV header with no audio data. Invalid options, output larger than the RIFF size limit, or segments too short to render at the selected sample rate throw `RangeError`. Very large files can also exceed available memory.
 
@@ -309,6 +309,16 @@ const wav: Uint8Array = generateWav('HELLO WORLD', {
   sampleRate: 44100
 });
 // In Node.js, write wav to a file; in a browser, wrap it in a Blob.
+```
+
+Profile-aware generation uses the same byte layout:
+
+```ts
+import { decodeWav, generateWav } from './dist/index.js';
+
+const wav = generateWav('Mañana', { profile: 'spanish', wpm: 20 });
+const decoded = decodeWav(wav, { profile: 'spanish', wpm: 20 });
+console.log(decoded.text); // MAÑANA
 ```
 
 ### `parseWav(input: Uint8Array): WavAudioData`
@@ -362,7 +372,7 @@ This pipeline is intended for clean signals with known timing parameters. It doe
 
 ### `decodeWav(input: Uint8Array, options: MorseAudioDecodeOptions): MorseAudioDecodeResult`
 
-Decodes a clean integer PCM WAV by combining `parseWav()`, `analyzeMorseSignal()`, `detectMorseCode()`, and `decode()`. `MorseAudioDecodeOptions` extends the analysis and detection options: character speed `wpm` is required; overall speed `effectiveWpm` and `timingMode` (`'standard'` or `'farnsworth'`) are optional, while `windowMs` defaults to 5, `thresholdRatio` to 0.2, and `tolerance` to 0.5 character dot units. Supply `effectiveWpm` explicitly for Farnsworth decoding; it defaults to `wpm` for standard timing. The input bytes are not modified.
+Decodes a clean integer PCM WAV by combining `parseWav()`, `analyzeMorseSignal()`, `detectMorseCode()`, and `decode()`. `MorseAudioDecodeOptions` extends the analysis and detection options: character speed `wpm` is required; overall speed `effectiveWpm`, `timingMode` (`'standard'` or `'farnsworth'`), and `profile` (default `international`) are optional, while `windowMs` defaults to 5, `thresholdRatio` to 0.2, and `tolerance` to 0.5 character dot units. Supply `effectiveWpm` explicitly for Farnsworth decoding; it defaults to `wpm` for standard timing. The selected profile decodes the detected Morse directly; it does not decode as international and then substitute characters. The input bytes are not modified.
 
 The result contains `text`, `morse`, `wpm`, `unitDurationMs`, `durationMs`, `sampleRate`, and `channels`. Empty or silent WAV audio returns empty text and Morse with accurate metadata. Invalid WAV data, unsupported formats, invalid options, unrecognizable timing, and unsupported Morse characters propagate the underlying errors, including for empty or silent input. The parser supports mono and stereo integer PCM WAV at 8, 16, 24, or 32 bits.
 
@@ -370,7 +380,7 @@ The result contains `text`, `morse`, `wpm`, `unitDurationMs`, `durationMs`, `sam
 import { generateWav, decodeWav } from './dist/index.js';
 
 const wav = generateWav('HELLO WORLD', { wpm: 20 });
-const result = decodeWav(wav, { wpm: 20 });
+const result = decodeWav(wav, { wpm: 20, profile: 'international' });
 console.log(result.text);       // HELLO WORLD
 console.log(result.morse);      // .... . .-.. .-.. --- / .-- --- .-. .-.. -..
 console.log(result.durationMs); // 6660
@@ -412,7 +422,8 @@ Parses and analyzes the audio once, then estimates timing and decodes text only 
 Every `MorseAutoDecodeResult` includes `durationMs`, `sampleRate`, and `channels`. Its `status` distinguishes:
 
 - `decoded`: `text`, `morse`, `wpm`, `unitDurationMs`, `minWpm`, and `maxWpm`.
-- `ambiguous`: all feasible `candidates`, each retaining its `MorseWpmCandidate` fields and a `supported` flag; supported candidates also include `text`.
+- `ambiguous`: all feasible timing candidates, each retaining its `MorseWpmCandidate` fields and a discriminated result: decoded text, `reason: 'unsupported-morse'`, or `reason: 'ambiguous-morse'` with token-level `ambiguous` candidates.
+- `ambiguous-morse`: one unique timing candidate whose Morse token maps to multiple characters in the selected profile. The result includes the timing `candidate` and token-level `ambiguous` candidates.
 - `unsupported-morse`: a unique timing `candidate` whose Morse is unsupported by the text decoder.
 - `no-signal` or `no-match`: no sound was detected, or no interpretation matched the bounds and tolerance.
 
@@ -421,15 +432,17 @@ No candidates are discarded because of unsupported characters, and ambiguity is 
 ```ts
 import { generateWav, decodeWavAuto } from './dist/index.js';
 
-const result = decodeWavAuto(generateWav('HELLO WORLD', { wpm: 20 }));
+const result = decodeWavAuto(generateWav('HELLO WORLD', { wpm: 20 }), {
+  profile: 'international'
+});
 if (result.status === 'decoded') console.log(result.text, result.wpm);
 else if (result.status === 'ambiguous') console.log(result.candidates);
 else console.log(result.status);
 ```
 
-The Node.js example supports both `node examples/node-decode-wav.mjs input.wav 20` (manual) and `node examples/node-decode-wav.mjs input.wav auto` (automatic). Automatic mode optionally accepts minimum WPM, maximum WPM, window duration, threshold ratio, and tolerance in that order. Exit code 0 means decoded (or successful manual decoding), 2 means a valid automatic result needing attention (`ambiguous`, `no-signal`, `no-match`, or `unsupported-morse`), and 1 means invalid usage or an error. The browser example defaults to automatic mode and lets you retry an ambiguous candidate manually.
+The Node.js example supports both `node examples/node-decode-wav.mjs input.wav 20` (manual) and `node examples/node-decode-wav.mjs input.wav auto` (automatic). Automatic mode optionally accepts minimum WPM, maximum WPM, window duration, threshold ratio, tolerance, and profile in that order. Exit code 0 means decoded (or successful manual decoding), 2 means a valid automatic result needing attention (`ambiguous`, `ambiguous-morse`, `no-signal`, `no-match`, or `unsupported-morse`), and 1 means invalid usage or an error. The browser example defaults to automatic mode and lets you retry an ambiguous candidate manually.
 
-Automatic decoding is intended for clean, standard-timing signals and may remain ambiguous. It does not detect frequency, filter noise, support MP3 or Farnsworth timing, or establish that a signal is Morse.
+Automatic decoding is intended for clean, standard-timing signals and may remain ambiguous. Speed ambiguity (`ambiguous`) and character ambiguity (`ambiguous-morse`) are separate states; neither is resolved by guessing. It does not detect frequency, filter noise, support MP3 or Farnsworth timing, or establish that a signal is Morse.
 
 ### `estimateMorseFrequency(audio: WavAudioData, options?: MorseFrequencyOptions): MorseFrequencyResult`
 
@@ -533,8 +546,8 @@ import { decodeMp3, decodeMp3Morse, decodeMp3Auto } from 'morsetranslators/mp3/n
 
 // bytes is a Uint8Array containing an MP3 file.
 const pcm = await decodeMp3(bytes);
-const manual = await decodeMp3Morse(bytes, { wpm: 20, effectiveWpm: 10 });
-const automatic = await decodeMp3Auto(bytes); // standard timing only
+const manual = await decodeMp3Morse(bytes, { wpm: 20, effectiveWpm: 10, profile: 'international' });
+const automatic = await decodeMp3Auto(bytes, { profile: 'international' }); // standard timing only
 console.log(pcm.sampleRate, manual.text, automatic.status);
 ```
 
@@ -544,7 +557,7 @@ For a browser bundle, use the browser-specific entry instead:
 import { decodeMp3 } from 'morsetranslators/mp3/browser';
 ```
 
-`decodeMp3()` returns interleaved normalized `Float32Array` samples in the existing `WavAudioData` shape. The decoder returns **two channels even for mono input**; `bitsPerSample: 32` describes the resulting float representation, not the original lossy MP3's bit depth. Out-of-range PCM peaks are clipped to [-1, 1]. `decodeMp3Morse()` reuses the manual PCM pipeline and accepts the same known WPM and optional Farnsworth settings as `decodeWav()`. `decodeMp3Auto()` reuses the standard-timing automatic pipeline and may return ambiguity; it does not infer Farnsworth timing or apply filtering automatically.
+`decodeMp3()` returns interleaved normalized `Float32Array` samples in the existing `WavAudioData` shape. The decoder returns **two channels even for mono input**; `bitsPerSample: 32` describes the resulting float representation, not the original lossy MP3's bit depth. Out-of-range PCM peaks are clipped to [-1, 1]. `decodeMp3Morse()` reuses the manual PCM pipeline and accepts the same known WPM, optional Farnsworth settings, and `profile` as `decodeWav()`. `decodeMp3Auto()` reuses the standard-timing automatic pipeline and returns the same speed-versus-character ambiguity distinction; it does not infer Farnsworth timing or apply filtering automatically. An unknown profile is rejected before MP3 frame validation, WASM initialization, or browser Worker creation.
 
 Optional `Mp3Limits` arguments set `maxInputBytes` (default 16 MiB) and `maxFrames` (default 4,000,000); empty input, invalid limits, invalid headers, reported decoding errors, and exceeded limits throw. The adapter requires an MPEG Layer III header directly after an optional ID3v2 tag, and rejects free-format bitrates. Damaged files can sometimes yield partial audio without a decoder-reported error. MP3 coding artifacts and noise may affect Morse segmentation; correct text is not guaranteed. The complete compressed input and decoded PCM remain in memory. The Node adapter performs synchronous WASM decoding on the calling thread after initialization. The browser adapter decodes in a Web Worker and yields during PCM interleaving; subsequent Morse analysis runs on the main thread and can still cause delays. The browser Worker uses a blob URL; restrictive Content Security Policy or missing Web Worker/WebAssembly support can prevent initialization. The browser adapter checks WebAssembly compilation and instantiation before creating the decoder Worker and reports recognizable CSP failures immediately; this preflight does not cover every CSP policy or browser configuration. Worker operations have a 30-second timeout. Sample-rate changes inside a stream are not reliably supported.
 
@@ -553,7 +566,7 @@ The optional package is MIT-licensed, but its bundled `libmpg123` has its own [L
 ## Current limitations
 
 - The core library does not provide a dedicated browser playback API. The browser example uses native HTML audio controls to play generated WAV files.
-- `decodeWav()` requires known WPM. `decodeWavAuto()` estimates speed but can return ambiguity; both work best with clean signals and do not automatically apply the standalone filter. Farnsworth decoding requires explicit speeds and uses `decodeWav()`, not `decodeWavAuto()`.
+- `decodeWav()` requires known WPM. `decodeWavAuto()` estimates speed but can return WPM ambiguity (`ambiguous`) or profile character ambiguity (`ambiguous-morse`); both work best with clean signals and do not automatically apply the standalone filter. Farnsworth decoding requires explicit speeds and uses `decodeWav()`, not `decodeWavAuto()`.
 - WAV parsing does not support compressed WAV, IEEE float PCM, WAVE_FORMAT_EXTENSIBLE, or MP3; MP3 input is handled by the optional adapter. MP3 encoding, OGG, FLAC, and AAC adapters are not implemented.
 - Only the character set listed above is supported; unsupported characters cause an error.
 - Character boundaries must be explicit in Morse input. Decoding does not preserve case or the multiplication-sign alias.

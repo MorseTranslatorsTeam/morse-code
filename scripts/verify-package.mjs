@@ -36,7 +36,14 @@ try {
     'dist/operational-signals.js',
     'dist/operational-signals.d.ts',
     'dist/prosigns.js',
-    'dist/prosigns.d.ts'
+    'dist/prosigns.d.ts',
+    'dist/audio/types.d.ts',
+    'dist/audio/timing.d.ts',
+    'dist/audio/wav.d.ts',
+    'dist/audio/decoder/audio-decoder.d.ts',
+    'dist/audio/decoder/auto-decoder.d.ts',
+    'dist/adapters/mp3/index.d.ts',
+    'dist/adapters/mp3/browser.d.ts'
   ]) {
     assert(paths.has(expected), `Tarball is missing ${expected}`);
   }
@@ -62,11 +69,15 @@ try {
     join(consumerDirectory, 'consumer.mjs'),
     `import assert from 'node:assert/strict';
 import {
+  createMorseTiming,
   decode,
   decodeCandidates,
+  decodeWav,
+  decodeWavAuto,
   encode,
   encodeOperationalSignal,
   encodeProsign,
+  generateWav,
   getAlphabet,
   getMorseCode,
   getOperationalSignal,
@@ -99,6 +110,12 @@ assert.equal(encode('Mañana', { profile: 'spanish' }), '-- .- --.-- .- -. .-');
 assert.equal(decode('--.--', { profile: 'spanish' }), 'Ñ');
 assert.equal(encode('&', { profile: 'extended-punctuation' }), '.-...');
 assert.deepEqual(decodeCandidates('--.--', { profile: 'spanish' })[0].characters, ['Ñ']);
+assert.equal(createMorseTiming('Ñ', { profile: 'spanish', wpm: 20 }).segments.length, 9);
+const profileWav = generateWav('Mañana', { profile: 'spanish', wpm: 20, sampleRate: 8000 });
+assert.equal(decodeWav(profileWav, { profile: 'spanish', wpm: 20 }).text, 'MAÑANA');
+const automatic = decodeWavAuto(profileWav, { profile: 'spanish', minWpm: 19, maxWpm: 21 });
+assert.equal(automatic.status, 'decoded');
+assert.equal(automatic.text, 'MAÑANA');
 console.log('consumer runtime checks passed');
 `
   );
@@ -108,23 +125,31 @@ console.log('consumer runtime checks passed');
   writeFileSync(
     join(consumerDirectory, 'consumer.ts'),
     `import {
+  createMorseTiming,
   decode,
   decodeCandidates,
+  decodeWav,
+  decodeWavAuto,
   encode,
   encodeOperationalSignal,
   encodeProsign,
+  generateWav,
   getAlphabet,
   getMorseCode,
   getOperationalSignal,
   getProfile,
   getProsign,
   listProfiles,
+  type MorseAutoDecodeResult,
   type MorseDecodeCandidate,
   type MorseOperationalSignal,
   type MorseProfile,
   type MorseProfileId,
   type MorseProfileOptions,
-  type MorseProsign
+  type MorseProsign,
+  type MorseTimingOptions,
+  type MorseTimingResult,
+  type MorseWavOptions
 } from 'morsetranslators';
 
 const code: string = encodeOperationalSignal('Wait');
@@ -140,7 +165,13 @@ const multiplicationAlias: string | undefined = getProfile('international')?.ali
 const alphabet: string | undefined = getAlphabet(profileOptions).Ñ;
 const characterCode: string | undefined = getMorseCode('ñ', profileOptions);
 const candidates: MorseDecodeCandidate[] = decodeCandidates('--.--', profileOptions);
-console.log(code, text, prosignCode, signal?.code, prosign?.code, profile?.id, profiles.length, multiplicationAlias, alphabet, characterCode, candidates[0]?.characters);
+const timingOptions: MorseTimingOptions = { profile: profileId, wpm: 20 };
+const timing: MorseTimingResult = createMorseTiming('Ñ', timingOptions);
+const wavOptions: MorseWavOptions = { profile: profileId, wpm: 20, sampleRate: 8000 };
+const wav: Uint8Array = generateWav('Ñ', wavOptions);
+const manualText: string = decodeWav(wav, { profile: profileId, wpm: 20 }).text;
+const autoResult: MorseAutoDecodeResult = decodeWavAuto(wav, { profile: profileId, minWpm: 19, maxWpm: 21 });
+console.log(code, text, prosignCode, signal?.code, prosign?.code, profile?.id, profiles.length, multiplicationAlias, alphabet, characterCode, candidates[0]?.characters, timing.totalDurationMs, manualText, autoResult.status);
 `
   );
   execFileSync(

@@ -1,6 +1,6 @@
 import { encode } from '../encoder.js';
+import { resolveProfile } from '../profiles.js';
 import { resolveTiming } from './timing/farnsworth-timing.js';
-import { rejectTextProfileOption } from './profile-boundary.js';
 import type { MorseTimingOptions, MorseTimingResult, MorseTimingSegment } from './types.js';
 
 /**
@@ -9,7 +9,7 @@ import type { MorseTimingOptions, MorseTimingResult, MorseTimingSegment } from '
  * Unsupported text and speeds that cannot produce finite durations throw RangeError.
  */
 export function createMorseTiming(text: string, options: MorseTimingOptions = {}): MorseTimingResult {
-  rejectTextProfileOption(options);
+  resolveProfile(options.profile);
   const wpm = options.wpm === undefined ? 20 : options.wpm;
   if (typeof wpm !== 'number' || !Number.isFinite(wpm) || wpm <= 0) {
     throw new RangeError('WPM must be a finite number greater than zero');
@@ -21,7 +21,7 @@ export function createMorseTiming(text: string, options: MorseTimingOptions = {}
   }
 
   const profile = resolveTiming(wpm, options.effectiveWpm, options.timingMode);
-  const morse = encode(text);
+  const morse = encode(text, { profile: options.profile });
   const segments: MorseTimingSegment[] = [];
   let totalDurationMs = 0;
 
