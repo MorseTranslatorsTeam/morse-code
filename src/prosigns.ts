@@ -1,0 +1,79 @@
+/**
+ * Amateur-radio prosigns whose run-together transmission is supported by the
+ * cited operating guidance. Ordinary decode() never infers prosign meaning.
+ */
+export interface MorseProsign {
+  readonly name: string;
+  readonly code: string;
+  readonly meaning: string;
+  readonly source: string;
+  readonly sharedWith?: string;
+}
+
+const prosigns: readonly MorseProsign[] = Object.freeze([
+  {
+    name: 'AR',
+    code: '.-.-.',
+    meaning: 'End of message or transmission.',
+    source: 'IARU Region 1 Ethics and Operating Procedures, II.9.3',
+    sharedWith: 'ITU Cross or addition'
+  },
+  {
+    name: 'AS',
+    code: '.-...',
+    meaning: 'Stand by; wait.',
+    source: 'IARU Region 1 Ethics and Operating Procedures, II.9.3 and II.9.9; ARRL ARES Field Resources Manual, p. 63',
+    sharedWith: 'ITU Wait'
+  },
+  {
+    name: 'BT',
+    code: '-...-',
+    meaning: 'Separation between parts of a message or text.',
+    source: 'IARU Region 1 Ethics and Operating Procedures, II.9.14; ARRL ARES Field Resources Manual, p. 63',
+    sharedWith: 'ITU double hyphen / "="'
+  },
+  {
+    name: 'SK',
+    code: '...-.-',
+    meaning: 'End of contact or end of work.',
+    source: 'IARU Region 1 Ethics and Operating Procedures, II.9.3 and II.9.6; ARRL ARES Field Resources Manual, p. 63',
+    sharedWith: 'ITU End of work'
+  },
+  {
+    name: 'HH',
+    code: '........',
+    meaning: 'Error in sending; continue with the last correctly sent word.',
+    source: 'ARRL ARES Field Resources Manual, p. 63; IARU Region 1 Ethics and Operating Procedures, II.9.20',
+    sharedWith: 'ITU Error'
+  }
+]);
+
+function normalizeName(name: string): string {
+  return name.trim().toUpperCase();
+}
+
+function copy(prosign: MorseProsign): MorseProsign {
+  return { ...prosign };
+}
+
+/** Return independent copies of the supported run-together prosigns. */
+export function getProsigns(): MorseProsign[] {
+  return prosigns.map(copy);
+}
+
+/**
+ * Look up a run-together prosign. KN and BK are deliberately absent because
+ * IARU guidance sends their component letters with an inter-character space.
+ */
+export function getProsign(name: string): MorseProsign | undefined {
+  const key = normalizeName(name);
+  const prosign = prosigns.find(candidate => candidate.name === key);
+  return prosign === undefined ? undefined : copy(prosign);
+}
+
+/** Encode a supported run-together prosign. Unknown names throw RangeError. */
+export function encodeProsign(name: string): string {
+  const prosign = getProsign(name);
+  if (prosign === undefined) throw new RangeError(`Unknown prosign: ${JSON.stringify(name)}`);
+  return prosign.code;
+}

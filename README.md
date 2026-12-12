@@ -10,8 +10,9 @@ The character mappings follow [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1
 
 - Encode text into Morse code and decode Morse code into uppercase text.
 - Support letters, digits, É, and common punctuation.
-- Normalize whitespace and common alternative dot and dash symbols.
+- Normalize NFC-equivalent text, whitespace, and common alternative dot and dash symbols.
 - Validate Morse syntax and look up character mappings.
+- Query and encode ITU operational signals and verified amateur-radio prosigns without changing ordinary decoding.
 - Generate tone and silence timing segments from text at a configurable speed, including explicitly configured Farnsworth spacing.
 - Generate mono, 16-bit PCM WAV audio without runtime dependencies.
 - Parse mono or stereo integer PCM WAV into normalized, interleaved samples.
@@ -31,9 +32,12 @@ The character mappings follow [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1
 - Letters: `A–Z`, `a–z`, `É`, and `é`.
 - Digits: `0–9`.
 - Punctuation: `. , : ? ' - / ( ) " = + @`.
+- Typographic aliases: `’` is accepted for `'`; `–` and `−` are accepted for `-`; `“` and `”` are accepted for `"`. Decoded output uses the canonical ASCII characters.
 - Multiplication sign: `×` is an input alias for `X`, so both encode as `-..-`. Decoding that code returns `X`; the original `×` cannot be recovered. The alias is not a separate entry in the canonical alphabet.
 
-Other characters, including other accented letters and a decomposed `e` followed by a combining accent, are not supported.
+Text is normalized to Unicode NFC before encoding, so `Café` and `Cafe\u0301` encode identically. Other accented letters, emoji, and non-Latin scripts remain unsupported and throw `RangeError`.
+
+See [the Phase 6.1 standards audit](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-1-standards.md) for the ITU character review, operational-signal and prosign collision analysis, and the multilingual profile design.
 
 ## Try Morse Code Online
 
@@ -97,7 +101,7 @@ decode('.- -..-. -...');          // A/B
 
 ## Normalization
 
-`normalizeText()` trims leading and trailing whitespace and collapses each run of whitespace to a single space. It does not change case or transliterate characters.
+`normalizeText()` applies Unicode NFC, trims leading and trailing whitespace, and collapses each run of whitespace to a single space. It does not change case, strip diacritics, or transliterate characters.
 
 `normalizeMorse()` replaces `·` and `•` with `.`, replaces `−`, `–`, and `—` with `-`, collapses whitespace, and formats word separators with surrounding spaces. It does not validate Morse; malformed or unsupported input remains invalid.
 
@@ -115,7 +119,7 @@ All functions and public types are exported from the public entry point.
 
 ### `encode(text: string): string`
 
-Converts supported text to Morse. Throws `RangeError` on the first unsupported character.
+Converts supported text to Morse. Text is normalized to NFC first. Throws `RangeError` on the first unsupported character; the message includes the normalized character, its Unicode code point, and its zero-based UTF-16 offset in the normalized text.
 
 ```js
 encode('SOS'); // ... --- ...
@@ -125,7 +129,7 @@ encode('×');   // -..-
 
 ### `decode(morse: string): string`
 
-Converts space-separated Morse character codes to uppercase text. Accepts the alternative symbols described above. Throws `RangeError` for malformed word separators, unknown codes, or invalid characters.
+Converts space-separated Morse character codes to uppercase text. Accepts the alternative symbols described above. Throws `RangeError` for malformed word separators, unknown codes, or invalid characters. It never guesses an operational-signal or prosign meaning.
 
 ```js
 decode('.... .. / .----'); // HI 1
@@ -145,7 +149,7 @@ isValidMorse('');                // true
 
 ### `getMorseCode(character: string): string | undefined`
 
-Looks up one supported character. ASCII letters and É/é are case-insensitive; unsupported characters and multi-character strings return `undefined`. The `×` alias returns the code for `X`.
+Looks up one supported character after NFC normalization. ASCII letters and É/é are case-insensitive; unsupported characters and multi-character strings return `undefined`. The `×` alias returns the code for `X`; typographic punctuation aliases return their ASCII canonical code.
 
 ```js
 getMorseCode('a'); // .-
@@ -163,9 +167,33 @@ alphabet.A;                     // .-
 Object.hasOwn(alphabet, '×');   // false: × is an input alias
 ```
 
+### `getOperationalSignals(): MorseOperationalSignal[]`
+
+Returns independent copies of the ITU-R M.1677-1 operational signals: Understood, Error, Invitation to transmit, Wait, End of work, Starting signal, Cross or addition, and Double hyphen. Each entry contains `name`, `code`, `meaning`, and any related ordinary character or prosign.
+
+### `getOperationalSignal(name: string): MorseOperationalSignal | undefined`
+
+Looks up an operational signal by case-insensitive name. Aliases such as `cross`, `addition`, `wait signal`, and `end of transmission` are accepted. Returns `undefined` for an unknown name.
+
+### `encodeOperationalSignal(name: string): string`
+
+Returns the code for a named operational signal or throws `RangeError` for an unknown name. This is separate from `encode()`: decoding is contextual, so `-.-` still decodes as `K` and `.-.-.` still decodes as `+`.
+
+### `getProsigns(): MorseProsign[]`
+
+Returns independent copies of the verified run-together amateur-radio prosigns `AR`, `AS`, `BT`, `SK`, and `HH`, with their meanings, sources, and shared ITU tokens.
+
+### `getProsign(name: string): MorseProsign | undefined`
+
+Looks up a run-together prosign by case-insensitive name. `KN` and `BK` are deliberately absent because IARU guidance sends their component letters with an inter-character space.
+
+### `encodeProsign(name: string): string`
+
+Returns the run-together code for a supported prosign or throws `RangeError`. Use `encode('KN')` for the spaced letter sequence `-.- -.`; do not interpret the run-together collision `-.--.` as `KN`.
+
 ### `normalizeText(input: string): string`
 
-Trims and collapses whitespace in plain text. It does not check whether the text can be encoded.
+Applies NFC, trims, and collapses whitespace in plain text. It does not check whether the text can be encoded.
 
 ### `normalizeMorse(input: string): string`
 
@@ -414,7 +442,7 @@ Open [http://127.0.0.1:8000/examples/browser-wav.html](http://127.0.0.1:8000/exa
 
 ## Error handling
 
-`encode()` and `decode()` throw `RangeError` for unsupported or malformed content. `createMorseTiming()` throws `RangeError` for unsupported text or invalid or unrepresentable timing. `getMorseCode()` returns `undefined` for an unsupported lookup, while `isValidMorse()` returns `false` for invalid Morse.
+`encode()` and `decode()` throw `RangeError` for unsupported or malformed content. Unsupported-character diagnostics report the normalized character, its Unicode code point, and a zero-based UTF-16 offset in the normalized text. `createMorseTiming()` throws `RangeError` for unsupported text or invalid or unrepresentable timing. `getMorseCode()` returns `undefined` for an unsupported lookup, while `isValidMorse()` returns `false` for invalid Morse.
 
 ```js
 try {

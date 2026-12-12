@@ -23,10 +23,12 @@ describe('alphabet', () => {
   it('supports lowercase without Unicode case folding or inherited keys', () => {
     expect(getMorseCode('a')).toBe('.-');
     expect(getMorseCode('é')).toBe('..-..');
-    for (const input of ['ß', 'è', 'e\u0301', 'toString', '', 'AA']) expect(getMorseCode(input)).toBeUndefined();
+    for (const input of ['ß', 'è', 'toString', '', 'AA']) expect(getMorseCode(input)).toBeUndefined();
   });
   it('encodes and decodes accented E without transliteration', () => {
     expect(encode('Café É')).toBe('-.-. .- ..-. ..-.. / ..-..');
+    expect(encode('Cafe\u0301')).toBe('-.-. .- ..-. ..-..');
+    expect(getMorseCode('e\u0301')).toBe('..-..');
     expect(decode('..-..')).toBe('É');
     expect(decode(encode('éÉ'))).toBe('ÉÉ');
     expect(isValidMorse('..-..')).toBe(true);
@@ -67,7 +69,7 @@ describe('encoding and decoding', () => {
     expect(decode(' \n ')).toBe('');
     expect(isValidMorse('')).toBe(true);
   });
-  it.each(['è', 'e\u0301', 'ß', '😀', 'a_b', '!'])('rejects unsupported input %s', value => {
+  it.each(['è', 'e\u0300', 'ß', '😀', 'a_b', '!'])('rejects unsupported input %s', value => {
     expect(() => encode(value)).toThrow(RangeError);
   });
   it.each(['........', '. x', '/ .', '. /', '. // -', '/', '. / / -', '.-.-.-.-'])('rejects malformed Morse %s', value => {
