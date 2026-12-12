@@ -1,6 +1,6 @@
-/** Collapse whitespace in plain text and remove whitespace at either end. */
+/** Normalize plain text to NFC, collapse whitespace, and remove its ends. */
 export function normalizeText(input: string): string {
-  return input.trim().replace(/\s+/gu, ' ');
+  return input.normalize('NFC').trim().replace(/\s+/gu, ' ');
 }
 
 /** Normalize common Morse symbols and whitespace; slash separators remain intact. */

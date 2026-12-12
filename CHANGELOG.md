@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Add NFC normalization for canonical-equivalent text and character lookup.
+- Add ITU operational-signal and verified amateur-radio prosign APIs without changing ordinary decoding.
+- Add Unicode code point and UTF-16 offset details to unsupported-character errors.
+- Accept typographic apostrophe, dash, minus, and quotation-mark aliases for their canonical ASCII characters.
+- Add a Phase 6.1 standards audit, prosign collision analysis, special-telegraph design, and multilingual profile proposal.
+- Add repeatable tarball and clean-consumer verification to the package and CI.
+
 ## 1.0.0
 
 Initial public release.

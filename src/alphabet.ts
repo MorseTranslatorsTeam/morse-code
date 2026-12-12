@@ -15,12 +15,25 @@ const alphabet: Readonly<Record<string, string>> = Object.freeze({
 
 const reverse = new Map(Object.entries(alphabet).map(([character, code]) => [code, character]));
 
-/** Look up a supported character; × is encoded as X. */
+// ITU-R M.1677-1 uses typographic glyphs for several ASCII punctuation signs.
+// Keep the canonical table ASCII-based, but accept these explicit input aliases.
+const textAliases: Readonly<Record<string, string>> = Object.freeze({
+  '’': "'",
+  '–': '-',
+  '−': '-',
+  '“': '"',
+  '”': '"'
+});
+
+/** Look up a supported character; × is encoded as X. Input is normalized to NFC. */
 export function getMorseCode(character: string): string | undefined {
   // ITU-R M.1677-1, section 3.2.1: transmit the multiplication sign as X.
   if (character === '×') return alphabet.X;
+  const normalized = character.normalize('NFC');
+  if (normalized === '×') return alphabet.X;
   // Only fold ASCII and the explicitly supported accented letter.
-  const key = character === 'é' ? 'É' : /^[a-z]$/.test(character) ? character.toUpperCase() : character;
+  const key = normalized === 'é' ? 'É' : /^[a-z]$/.test(normalized) ? normalized.toUpperCase() : normalized;
+  if (Object.hasOwn(textAliases, key)) return alphabet[textAliases[key]!];
   return Object.hasOwn(alphabet, key) ? alphabet[key] : undefined;
 }
 
