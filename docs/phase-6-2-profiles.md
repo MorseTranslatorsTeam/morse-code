@@ -22,6 +22,7 @@ title, URL, edition or page information, and evidence scope.
 | S8 | Portuguese Decree-Law No. 43367, *Regulamento Telegráfico*, Article 16(6): <https://diariodarepublica.pt/dr/detalhe/decreto/43367-1960-513038> | 1960 | Historical national regulation. It lists extensions that could be used by mutual agreement but does not establish current national mappings for the `portuguese` profile. |
 | S9 | Portuguese Orthographic Agreement (1990), Base XIV: <https://www.apcrsi.pt/dossiers_old/acordo_ortografico/acordo_ortografico_da_lingua_pt.pdf> | 1990 | Orthographic evidence only. It suppresses the diaeresis in Portuguese and adapted words, retaining it only in derivatives of foreign proper names. |
 | S10 | Unicode Standard Annex #15, *Unicode Normalization Forms*: <https://www.unicode.org/reports/tr15/> | Current online edition; accessed 2026-12-12 | Normative definition of NFC and NFD used by all text and character lookup. |
+| S11 | Unicode Character Database, *UnicodeData.txt*: <https://www.unicode.org/Public/UCD/latest/ucd/UnicodeData.txt> | Current UCD version; accessed 2026-12-12 | Source for code points and the uppercase/lowercase pairs shown in the evidence tables. |
 
 No third-party source code, data file, or generated dataset was copied. The
 implementation contains only the factual character-to-code assignments listed
@@ -73,9 +74,169 @@ still normalized to a dash only in Morse input for compatibility with existing
 audio/text normalization, so `encode('—')` remains unsupported rather than
 silently changing the default text behavior.
 
+## Deferred and Rejected Candidate Evidence
+
+This table records every researched candidate that is not enabled in the named
+profile. It includes characters that are supported in another profile but are
+deliberately absent from the profile named in the context column. Every row is
+NFC in the character column; the NFD column expands the lowercase form into
+code points, with code points and case pairs cross-checked against S11.
+`None` means that the cited sources did not provide a distinct
+Morse pattern for that character. The absence of a code is not permission to
+strip a diacritic, transliterate, or reuse a code from another language.
+
+For multi-character candidates, the Unicode column lists the component code
+points rather than a single code point. Collision decisions always take
+precedence over secondary-chart convenience.
+
+| Language or context | Character (upper / lower) | Unicode (upper / lower) | NFD (lowercase) | Candidate Morse | Source and evidence | Collision / decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| Spanish | `Í` / `í` | U+00CD / U+00ED | U+0069 U+0301 | None | S3; no distinct Spanish code recorded | Defer; no verified mapping; do not strip the acute accent. |
+| Spanish | `Ó` / `ó` | U+00D3 / U+00F3 | U+006F U+0301 | `---.` | S3; secondary group `Ó/Ö/Ø` | Collides with `Ö` and `Ø`; no Spanish-specific source; defer. |
+| Spanish | `Ú` / `ú` | U+00DA / U+00FA | U+0075 U+0301 | None | S3; no distinct Spanish code recorded | Defer; no verified mapping; do not strip the acute accent. |
+| Spanish | `¿` / `¿` | U+00BF / U+00BF | U+00BF | None | S3; no ordinary code recorded | Defer; inverted question mark has no verified ordinary Morse code. |
+| Spanish | `¡` / `¡` | U+00A1 / U+00A1 | U+00A1 | None | S3; no ordinary code recorded | Defer; inverted exclamation mark has no verified ordinary Morse code. |
+| Spanish, German | `CH` / `ch` | U+0043 U+0048 / U+0063 U+0068 | U+0063 U+0068 | `----` | S2 and S3 historical/multi-character convention | Defer; multi-character sign. Greedy lookup would change ordinary `C` + `H` tokenization. |
+| Spanish | `LL` / `ll` | U+004C U+004C / U+006C U+006C | U+006C U+006C | None | S3; no distinct Spanish code recorded | Defer; multi-character sign with no verified ordinary mapping. |
+| German | `ß` / `ß` | U+00DF / U+00DF | U+00DF | None | S2 and S3; no distinct code recorded | Defer; uppercase is `SS`, so no general case folding or multi-character expansion is applied. |
+| French, Portuguese, Romanian, Vietnamese | `Â` / `â` | U+00C2 / U+00E2 | U+0061 U+0302 | None | S3; S4/S5 or S6/S7; no distinct code recorded | Defer; no verified mapping; do not strip the circumflex. |
+| French, Nordic | `Æ` / `æ` | U+00C6 / U+00E6 | U+00C6 | `.-.-` | S3; secondary group `Ä/Ą/Æ` | Collides with `Ä` and `Ą`; no Nordic or French national source; defer. |
+| French, Portuguese, Vietnamese | `Ê` / `ê` | U+00CA / U+00EA | U+0065 U+0302 | None | S3; no distinct code recorded | Defer; no verified mapping; do not strip the circumflex. |
+| French | `Ë` / `ë` | U+00CB / U+00EB | U+0065 U+0308 | None | S3; S4/S5; no distinct code recorded | Defer; no verified mapping. |
+| French | `Î` / `î` | U+00CE / U+00EE | U+0069 U+0302 | None | S3; S4/S5; no distinct code recorded | Defer; no verified mapping. |
+| French | `Ï` / `ï` | U+00CF / U+00EF | U+0069 U+0308 | None | S3; S4/S5; no distinct code recorded | Defer; no verified mapping. |
+| French, Portuguese, Slovak, Vietnamese | `Ô` / `ô` | U+00D4 / U+00F4 | U+006F U+0302 | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| French | `Œ` / `œ` | U+0152 / U+0153 | U+0152 | None | S3; S4/S5; no distinct code recorded | Defer; do not manufacture a code or expand to `OE`. |
+| French | `Ù` / `ù` | U+00D9 / U+00F9 | U+0075 U+0300 | None | S3; S4/S5; no distinct code recorded | Defer; no verified mapping. |
+| French | `Û` / `û` | U+00DB / U+00FB | U+0075 U+0302 | None | S3; S4/S5; no distinct code recorded | Defer; no verified mapping. |
+| French, Portuguese, Turkish, Hungarian | `Ü` / `ü` | U+00DC / U+00FC | U+0075 U+0308 | `..--` | S2; S3; community language tables | Supported only in `spanish` and `german`. Collides with `Ŭ`; deferred in these profiles because no profile-specific national source establishes the subset. In Portuguese, S9 also removes the modern orthographic need. |
+| French | `Ÿ` / `ÿ` | U+0178 / U+00FF | U+0079 U+0308 | None | S3; S4/S5; no distinct code recorded | Defer; no verified mapping. |
+| Portuguese, Icelandic, Czech, Slovak, Hungarian | `Á` / `á` | U+00C1 / U+00E1 | U+0061 U+0301 | `.--.-` | S2 historical `á`; S3 secondary group `Á/À/Å` | Supported only in `spanish`. Collides with `À` and `Å`; no profile-specific national source for the other profiles; defer. |
+| Portuguese | `Ã` / `ã` | U+00C3 / U+00E3 | U+0061 U+0303 | None | S3; S6/S7 community tables; no distinct code recorded | Defer; no verified distinct Portuguese mapping. |
+| Portuguese | `Õ` / `õ` | U+00D5 / U+00F5 | U+006F U+0303 | None | S3; S6/S7 community tables; no distinct code recorded | Defer; no verified distinct Portuguese mapping. |
+| Italian | `À` / `à` | U+00C0 / U+00E0 | U+0061 U+0300 | `.--.-` | S3; generic extended-Latin group `À/Á/Å`; no Italian source | Defer; do not reuse the French or Portuguese community mapping as Italian coverage. |
+| Italian | `È` / `è` | U+00C8 / U+00E8 | U+0065 U+0300 | `.-..-` | S3; generic extended-Latin group `È/Ł`; no Italian source | Defer; do not reuse the French community mapping as Italian coverage. |
+| Italian | `Ì` / `ì` | U+00CC / U+00EC | U+0069 U+0300 | None | S3; no distinct Italian code recorded | Defer; no verified mapping. |
+| Italian | `Ò` / `ò` | U+00D2 / U+00F2 | U+006F U+0300 | None | S3; no distinct Italian code recorded | Defer; no verified mapping; do not infer from the `Ó/Ö/Ø` group. |
+| Italian | `Ù` / `ù` | U+00D9 / U+00F9 | U+0075 U+0300 | None | S3; no distinct Italian code recorded | Defer; no verified mapping. |
+| Nordic: Swedish, Norwegian, Danish, Finnish | `Å` / `å` | U+00C5 / U+00E5 | U+0061 U+030A | `.--.-` | S2 historical `å`; S3 secondary group `Á/À/Å` | Collides with `Á` and `À`; no Nordic profile in this phase; defer. |
+| Nordic: Swedish, Finnish; Slovak | `Ä` / `ä` | U+00C4 / U+00E4 | U+0061 U+0308 | `.-.-` | S2 historical `ä`; S3 secondary group `Ä/Ą/Æ` | Supported only in `german`; collides with `Ą` and `Æ`; defer for these profiles. |
+| Nordic, Turkish, Czech, Slovak, Hungarian, Icelandic | `Ö` / `ö` | U+00D6 / U+00F6 | U+006F U+0308 | `---.` | S2 historical `ö`; S3 secondary group `Ó/Ö/Ø` | Supported only in `german`; collides with `Ó` and `Ø`; defer for these profiles. |
+| Nordic: Norwegian, Danish | `Æ` / `æ` | U+00C6 / U+00E6 | U+00C6 | `.-.-` | S3; secondary group `Ä/Ą/Æ` | Collides with `Ä` and `Ą`; defer. |
+| Nordic: Norwegian, Danish | `Ø` / `ø` | U+00D8 / U+00F8 | U+00D8 | `---.` | S3; secondary group `Ó/Ö/Ø` | Collides with `Ö` and `Ó`; defer. |
+| Icelandic | `Ð` / `ð` | U+00D0 / U+00F0 | U+00D0 | `..--.` | S3 secondary chart; no Icelandic national source | Secondary evidence only; defer. |
+| Icelandic | `Þ` / `þ` | U+00DE / U+00FE | U+00DE | `.--..` | S3 secondary chart; no Icelandic national source | Secondary evidence only; defer. |
+| Icelandic, Czech, Slovak, Vietnamese | `Ý` / `ý` | U+00DD / U+00FD | U+0079 U+0301 | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Portuguese, Icelandic, Czech, Slovak, Hungarian, Vietnamese | `Í` / `í` | U+00CD / U+00ED | U+0069 U+0301 | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Portuguese, Icelandic, Czech, Slovak, Hungarian, Vietnamese | `Ú` / `ú` | U+00DA / U+00FA | U+0075 U+0301 | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Icelandic, Polish, Czech, Slovak, Hungarian, Vietnamese | `Ó` / `ó` | U+00D3 / U+00F3 | U+006F U+0301 | `---.` | S3; secondary group `Ó/Ö/Ø` | Collides with `Ö` and `Ø`; no profile-specific national source; defer. |
+| Turkish | `Ç` / `ç` | U+00C7 / U+00E7 | U+0063 U+0327 | `-.-..` | S3; secondary group `Ç/Ć/Ĉ`; no Turkish source | Supported in French and Portuguese; no Turkish profile; defer. |
+| Turkish | `Ğ` / `ğ` | U+011E / U+011F | U+0067 U+0306 | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Turkish | `İ` / `i̇` | U+0130 / U+0069 U+0307 | U+0069 U+0307 | None | S3; no distinct code recorded | Defer; lowercase mapping is multi-codepoint and needs explicit Turkish case policy. |
+| Turkish | `Ş` / `ş` | U+015E / U+015F | U+0073 U+0327 | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Polish | `Ą` / `ą` | U+0104 / U+0105 | U+0061 U+0328 | `.-.-` | S2/S3 historical extended-Latin group `Ä/Ą/Æ` | Collides with `Ä` and `Æ`; no Polish profile; defer. |
+| Polish | `Ć` / `ć` | U+0106 / U+0107 | U+0063 U+0301 | `-.-..` | S3; secondary group `Ç/Ć/Ĉ` | Collides with `Ç` and `Ĉ`; defer. |
+| Polish | `Ę` / `ę` | U+0118 / U+0119 | U+0065 U+0328 | `..-..` | S3 secondary chart | The secondary chart conflicts with the ITU `É` code; do not change the baseline; defer. |
+| Polish | `Ł` / `ł` | U+0141 / U+0142 | U+0141 | `.-..-` | S3; secondary group `È/Ł` | Collides with `È`; defer. |
+| Polish | `Ń` / `ń` | U+0143 / U+0144 | U+006E U+0301 | `--.--` | S3; secondary group `Ñ/Ń` | Collides with `Ñ`; defer. |
+| Polish | `Ś` / `ś` | U+015A / U+015B | U+0073 U+0301 | `...-...` | S3 secondary chart; no national source found | Secondary evidence only; defer. |
+| Polish | `Ź` / `ź` | U+0179 / U+017A | U+007A U+0301 | `--..-.` | S3 secondary chart; no national source found | Secondary evidence only; defer. |
+| Polish | `Ż` / `ż` | U+017B / U+017C | U+007A U+0307 | `--..-` | S3 secondary chart; no national source found | Secondary evidence only; defer. |
+| Czech, Slovak | `Č` / `č` | U+010C / U+010D | U+0063 U+030C | None | S3; no distinct code recorded | Defer; most Czech and Slovak letters have no verified mappings in the reviewed sources. |
+| Czech, Slovak | `Ď` / `ď` | U+010E / U+010F | U+0064 U+030C | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Czech | `Ě` / `ě` | U+011A / U+011B | U+0065 U+030C | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Czech, Slovak | `Ň` / `ň` | U+0147 / U+0148 | U+006E U+030C | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Czech | `Ř` / `ř` | U+0158 / U+0159 | U+0072 U+030C | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Czech, Slovak | `Š` / `š` | U+0160 / U+0161 | U+0073 U+030C | `----` | S3; grouped with the multi-character `CH` convention | Multi-character convention; defer. |
+| Czech, Slovak | `Ť` / `ť` | U+0164 / U+0165 | U+0074 U+030C | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Czech | `Ů` / `ů` | U+016E / U+016F | U+0075 U+030A | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Czech, Slovak | `Ž` / `ž` | U+017D / U+017E | U+007A U+030C | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Slovak | `Ĺ` / `ĺ` | U+0139 / U+013A | U+006C U+0301 | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Slovak | `Ľ` / `ľ` | U+013D / U+013E | U+006C U+030C | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Slovak | `Ŕ` / `ŕ` | U+0154 / U+0155 | U+0072 U+0301 | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Hungarian | `Ő` / `ő` | U+0150 / U+0151 | U+006F U+030B | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Hungarian | `Ű` / `ű` | U+0170 / U+0171 | U+0075 U+030B | None | S3; no distinct code recorded | Defer; no verified mapping. |
+| Romanian | `Ă` / `ă` | U+0102 / U+0103 | U+0061 U+0306 | None | S3; no Romanian Morse source found | Defer; no verified mapping. |
+| Romanian | `Ș` / `ș` | U+0218 / U+0219 | U+0073 U+0326 | None | S3; no Romanian Morse source found | Defer; no verified mapping. |
+| Romanian | `Ț` / `ț` | U+021A / U+021B | U+0074 U+0326 | None | S3; no Romanian Morse source found | Defer; no verified mapping. |
+| Dutch | `Ĳ` / `ĳ` | U+0132 / U+0133 | U+0132 | None | S1/S3; no dedicated Dutch Morse source | Defer; do not treat the ligature as a distinct code point mapping. |
+| Dutch | `IJ` / `ij` | U+0049 U+004A / U+0069 U+006A | U+0069 U+006A | None | S1/S3; ordinary `I` + `J` | Defer; multi-character digraph requires an explicit tokenizer. |
+| Other Latin candidate | `Ĉ` / `ĉ` | U+0108 / U+0109 | U+0063 U+0302 | `-.-..` | S3; secondary group `Ç/Ć/Ĉ` | Collides with `Ç`; no first-set language profile; defer. |
+| Other Latin candidate | `Ĥ` / `ĥ` | U+0124 / U+0125 | U+0068 U+0302 | `----` | S3; grouped with the multi-character `CH` convention | Multi-character convention; no first-set language profile; defer. |
+| Other Latin candidate | `Ĝ` / `ĝ` | U+011C / U+011D | U+0067 U+0302 | `--.-.` | S3 secondary chart | No first-set language profile has sufficient evidence; defer. |
+| Other Latin candidate | `Ĵ` / `ĵ` | U+0134 / U+0135 | U+006A U+0302 | `.---.` | S3 secondary chart | No first-set language profile has sufficient evidence; defer. |
+| Other Latin candidate | `Ŝ` / `ŝ` | U+015C / U+015D | U+0073 U+0302 | `...-.` | S3 secondary chart | No first-set language profile has sufficient evidence; defer. |
+| Other Latin candidate | `Ŭ` / `ŭ` | U+016C / U+016D | U+0075 U+0306 | `..--` | S3; secondary group `Ü/Ŭ` | Collides with `Ü`; no first-set language profile; defer. |
+| Vietnamese | `À` / `à` | U+00C0 / U+00E0 | U+0061 U+0300 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Á` / `á` | U+00C1 / U+00E1 | U+0061 U+0301 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ả` / `ả` | U+1EA2 / U+1EA3 | U+0061 U+0309 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ã` / `ã` | U+00C3 / U+00E3 | U+0061 U+0303 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ạ` / `ạ` | U+1EA0 / U+1EA1 | U+0061 U+0323 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ă` / `ă` | U+0102 / U+0103 | U+0061 U+0306 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Â` / `â` | U+00C2 / U+00E2 | U+0061 U+0302 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Đ` / `đ` | U+0110 / U+0111 | U+0111 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ê` / `ê` | U+00CA / U+00EA | U+0065 U+0302 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ô` / `ô` | U+00D4 / U+00F4 | U+006F U+0302 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ơ` / `ơ` | U+01A0 / U+01A1 | U+006F U+031B | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ư` / `ư` | U+01AF / U+01B0 | U+0075 U+031B | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ắ` / `ắ` | U+1EAE / U+1EAF | U+0061 U+0306 U+0301 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ằ` / `ằ` | U+1EB0 / U+1EB1 | U+0061 U+0306 U+0300 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ẳ` / `ẳ` | U+1EB2 / U+1EB3 | U+0061 U+0306 U+0309 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ẵ` / `ẵ` | U+1EB4 / U+1EB5 | U+0061 U+0306 U+0303 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ặ` / `ặ` | U+1EB6 / U+1EB7 | U+0061 U+0323 U+0306 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ấ` / `ấ` | U+1EA4 / U+1EA5 | U+0061 U+0302 U+0301 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ầ` / `ầ` | U+1EA6 / U+1EA7 | U+0061 U+0302 U+0300 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ẩ` / `ẩ` | U+1EA8 / U+1EA9 | U+0061 U+0302 U+0309 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ẫ` / `ẫ` | U+1EAA / U+1EAB | U+0061 U+0302 U+0303 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ậ` / `ậ` | U+1EAC / U+1EAD | U+0061 U+0323 U+0302 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ế` / `ế` | U+1EBE / U+1EBF | U+0065 U+0302 U+0301 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ề` / `ề` | U+1EC0 / U+1EC1 | U+0065 U+0302 U+0300 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ể` / `ể` | U+1EC2 / U+1EC3 | U+0065 U+0302 U+0309 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ễ` / `ễ` | U+1EC4 / U+1EC5 | U+0065 U+0302 U+0303 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ệ` / `ệ` | U+1EC6 / U+1EC7 | U+0065 U+0323 U+0302 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Í` / `í` | U+00CD / U+00ED | U+0069 U+0301 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ì` / `ì` | U+00CC / U+00EC | U+0069 U+0300 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ỉ` / `ỉ` | U+1EC8 / U+1EC9 | U+0069 U+0309 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ĩ` / `ĩ` | U+0128 / U+0129 | U+0069 U+0303 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ị` / `ị` | U+1ECA / U+1ECB | U+0069 U+0323 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ó` / `ó` | U+00D3 / U+00F3 | U+006F U+0301 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ò` / `ò` | U+00D2 / U+00F2 | U+006F U+0300 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ỏ` / `ỏ` | U+1ECE / U+1ECF | U+006F U+0309 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Õ` / `õ` | U+00D5 / U+00F5 | U+006F U+0303 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ọ` / `ọ` | U+1ECC / U+1ECD | U+006F U+0323 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ố` / `ố` | U+1ED0 / U+1ED1 | U+006F U+0302 U+0301 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ồ` / `ồ` | U+1ED2 / U+1ED3 | U+006F U+0302 U+0300 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ổ` / `ổ` | U+1ED4 / U+1ED5 | U+006F U+0302 U+0309 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ỗ` / `ỗ` | U+1ED6 / U+1ED7 | U+006F U+0302 U+0303 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ộ` / `ộ` | U+1ED8 / U+1ED9 | U+006F U+0323 U+0302 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ớ` / `ớ` | U+1EDA / U+1EDB | U+006F U+031B U+0301 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ờ` / `ờ` | U+1EDC / U+1EDD | U+006F U+031B U+0300 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ở` / `ở` | U+1EDE / U+1EDF | U+006F U+031B U+0309 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ỡ` / `ỡ` | U+1EE0 / U+1EE1 | U+006F U+031B U+0303 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ợ` / `ợ` | U+1EE2 / U+1EE3 | U+006F U+031B U+0323 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ú` / `ú` | U+00DA / U+00FA | U+0075 U+0301 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ù` / `ù` | U+00D9 / U+00F9 | U+0075 U+0300 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ủ` / `ủ` | U+1EE6 / U+1EE7 | U+0075 U+0309 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ũ` / `ũ` | U+0168 / U+0169 | U+0075 U+0303 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ụ` / `ụ` | U+1EE4 / U+1EE5 | U+0075 U+0323 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ứ` / `ứ` | U+1EE8 / U+1EE9 | U+0075 U+031B U+0301 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ừ` / `ừ` | U+1EEA / U+1EEB | U+0075 U+031B U+0300 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ử` / `ử` | U+1EEC / U+1EED | U+0075 U+031B U+0309 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ữ` / `ữ` | U+1EEE / U+1EEF | U+0075 U+031B U+0303 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ự` / `ự` | U+1EF0 / U+1EF1 | U+0075 U+031B U+0323 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ý` / `ý` | U+00DD / U+00FD | U+0079 U+0301 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ỳ` / `ỳ` | U+1EF2 / U+1EF3 | U+0079 U+0300 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ỷ` / `ỷ` | U+1EF6 / U+1EF7 | U+0079 U+0309 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ỹ` / `ỹ` | U+1EF8 / U+1EF9 | U+0079 U+0303 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+| Vietnamese | `Ỵ` / `ỵ` | U+1EF4 / U+1EF5 | U+0079 U+0323 | None | S3 only; no distinct Vietnamese code recorded | Defer; no verified mapping; do not strip tone marks or transliterate. |
+
+The consolidated matrix below summarizes the same decisions by language. It is
+not a substitute for the per-character rows above.
+
 ## Per-Language Coverage Matrix
 
-This matrix records every language group requested by Issue #3. "Supported"
+This matrix summarizes every language group requested by Issue #3. The
+per-character evidence table above is the authoritative record. "Supported"
 means available through the named profile; it does not claim complete
 orthographic coverage. A character absent from the supported column is
 unsupported even if a secondary chart shows a possible pattern.
@@ -104,36 +265,21 @@ unsupported even if a secondary chart shows a possible pattern.
 
 ## Deferred and Rejected Candidates
 
-The following candidates are not enabled. A grouping below means that the
-secondary chart gives the group one code; it does not mean that every member
-is an interchangeable canonical character.
+Every deferred character is enumerated individually in the per-character
+evidence table above. The main categories are:
 
-| Candidate or group | Secondary pattern | Decision | Reason |
-| --- | --- | --- | --- |
-| `CH` | `----` | Defer | It is a multi-character sign. Greedily recognizing `C` followed by `H` would change ordinary text tokenization. No explicit tokenizer is in this phase. |
-| `ß` | No primary-supported code in the reviewed sources | Defer | No reliable mapping was established for this phase. |
-| `Å` | `.--.-` | Defer | It is a national/contextual variant that shares the `Á`/`À` code. Do not silently add a second canonical character. |
-| `Æ` | `.-.-` | Defer | It collides with `Ä`. |
-| `Ø` | `---.` | Defer | It collides with `Ö` and `Ó`. |
-| `Ń` | `--.--` | Defer | It collides with `Ñ`. |
-| `Ó` | `---.` | Defer | It collides with `Ö` and `Ø`. |
-| `Ŭ` | `..--` | Defer | It collides with `Ü`. |
-| `Ü` in Portuguese | `..--` | Defer for `portuguese` | Modern Portuguese suppresses the diaeresis except in foreign-name derivatives; it remains supported in `spanish` and `german` from their historical tables. |
-| `Ą` | `.-.-` | Defer | It collides with `Ä`/`Æ`. |
-| `Ć`, `Ĉ` | `-.-..` | Defer | They collide with `Ç`. |
-| `Ĥ`, `Š` | `----` | Defer | They collide with the multi-character `CH` convention and are not in the first verified set. |
-| `Ę` | `..-..` in the secondary chart | Defer | The reviewed chart conflicts with the ITU `É` code; do not change the baseline. |
-| `Ð` | `..--.` | Defer | Secondary evidence only; not part of the first selected language set. |
-| `Þ` | `.--..` | Defer | Secondary evidence only; not part of the first selected language set. |
-| `Ł` | `.-..-` | Defer | It collides with `È`. |
-| `Ĝ` | `--.-.` | Defer | No first-set language profile has sufficient evidence. |
-| `Ĵ` | `.---.` | Defer | No first-set language profile has sufficient evidence. |
-| `Ś` | `...-...` | Defer | No first-set language profile has sufficient evidence. |
-| `Ŝ` | `...-.` | Defer | No first-set language profile has sufficient evidence. |
-| `Ź` | `--..-.` | Defer | No first-set language profile has sufficient evidence. |
-| `Ż` | `--..-` | Defer | No first-set language profile has sufficient evidence. |
-| `Œ`/`œ`, `Ĳ`/`ĳ` | No verified distinct code in the reviewed sources | Defer | Do not manufacture a code or transliterate silently. |
-| Italian accented vowels, Vietnamese diacritics, Indonesian extensions | No verified distinct codes in the reviewed first-set sources | Defer | UI/localization language support is not evidence of an extended Morse alphabet. |
+- multi-character signs such as `CH`, `LL`, and `IJ`, which require an
+  explicit tokenizer and must not be inferred greedily;
+- characters whose only candidate pattern collides with an accepted character,
+  such as `Å`, `Æ`, `Ø`, `Ń`, `Ó`, `Ŭ`, `Ą`, `Ć`, `Ĉ`, `Ę`, `Ł`, `Ð`, `Þ`,
+  `Ĥ`, `Š`, `Ĝ`, `Ĵ`, `Ŝ`, `Ź`, and `Ż`;
+- characters with no distinct code in the reviewed sources, including `ß`,
+  Italian accented vowels, Vietnamese diacritics, Indonesian extensions,
+  Romanian letters, and most Czech, Slovak, and Hungarian accented letters;
+- characters whose case mapping needs a dedicated policy, such as Turkish
+  `İ`, whose lowercase form is multi-codepoint.
+
+None of these categories justifies transliterating or stripping diacritics.
 
 The Spanish `CH` and German `CH` conventions are therefore not part of
 `spanish` or `german`. `encode('CH', { profile: 'german' })` remains the
