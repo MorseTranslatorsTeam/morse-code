@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- Add opt-in text profiles for extended punctuation and verified Spanish,
-  German, French, and Portuguese character extensions.
+- Add opt-in text profiles for extended punctuation, historical Spanish and
+  German extensions, and limited community-documented French and Portuguese
+  subsets.
 - Keep Portuguese `Ü` and unverified `Ã`/`Õ` mappings out of the opt-in
   Portuguese profile.
 - Add `listProfiles()`, `getProfile()`, and token-level `decodeCandidates()`

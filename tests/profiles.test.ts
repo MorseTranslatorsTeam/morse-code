@@ -7,6 +7,7 @@ import {
   getMorseCode,
   getOperationalSignal,
   getProfile,
+  getProsign,
   isValidMorse,
   listProfiles,
   type MorseProfileId
@@ -46,6 +47,29 @@ const extensionFixtures: Record<string, Record<string, string>> = {
   }
 };
 
+const accentFixtures = [
+  { profile: 'spanish' as const, upper: 'Á', lower: 'á', nfd: 'A\u0301', code: '.--.-' },
+  { profile: 'spanish' as const, upper: 'Ñ', lower: 'ñ', nfd: 'N\u0303', code: '--.--' },
+  { profile: 'spanish' as const, upper: 'Ü', lower: 'ü', nfd: 'U\u0308', code: '..--' },
+  { profile: 'german' as const, upper: 'Ä', lower: 'ä', nfd: 'A\u0308', code: '.-.-' },
+  { profile: 'german' as const, upper: 'Ö', lower: 'ö', nfd: 'O\u0308', code: '---.' },
+  { profile: 'german' as const, upper: 'Ü', lower: 'ü', nfd: 'U\u0308', code: '..--' },
+  { profile: 'french' as const, upper: 'À', lower: 'à', nfd: 'A\u0300', code: '.--.-' },
+  { profile: 'french' as const, upper: 'Ç', lower: 'ç', nfd: 'C\u0327', code: '-.-..' },
+  { profile: 'french' as const, upper: 'È', lower: 'è', nfd: 'E\u0300', code: '.-..-' },
+  { profile: 'portuguese' as const, upper: 'À', lower: 'à', nfd: 'A\u0300', code: '.--.-' },
+  { profile: 'portuguese' as const, upper: 'Ç', lower: 'ç', nfd: 'C\u0327', code: '-.-..' }
+];
+
+const internationalAliases = [
+  ['’', "'", '.----.'],
+  ['–', '-', '-....-'],
+  ['−', '-', '-....-'],
+  ['“', '"', '.-..-.'],
+  ['”', '"', '.-..-.'],
+  ['×', 'X', '-..-']
+] as const;
+
 describe('profile catalog', () => {
   it('lists every built-in profile with stable ids', () => {
     const profiles = listProfiles();
@@ -59,6 +83,7 @@ describe('profile catalog', () => {
     ]);
     for (const profile of profiles) {
       expect(profile.normalization).toBe('NFC');
+      expect(profile.casePolicy).toBe('explicit-case-aliases');
       expect(profile.alphabet.A).toBe('.-');
     }
   });
@@ -101,20 +126,25 @@ describe('profile mappings', () => {
     }
   });
 
-  it('supports explicit lowercase and NFC forms without changing canonical output', () => {
-    expect(encode('a\u0301', { profile: 'spanish' })).toBe('.--.-');
-    expect(encode('A\u0300', { profile: 'french' })).toBe('.--.-');
-    expect(encode('c\u0327', { profile: 'french' })).toBe('-.-..');
-    expect(encode('e\u0300', { profile: 'french' })).toBe('.-..-');
-    expect(encode('u\u0308', { profile: 'german' })).toBe('..--');
-    expect(encode('C\u0327', { profile: 'portuguese' })).toBe('-.-..');
-    expect(decode('--.--', { profile: 'spanish' })).toBe('Ñ');
-  });
+  it.each(accentFixtures)(
+    'handles $profile $upper as uppercase, lowercase, NFC, and NFD',
+    ({ profile, upper, lower, nfd, code }) => {
+      expect(getMorseCode(upper, { profile })).toBe(code);
+      expect(getMorseCode(lower, { profile })).toBe(code);
+      expect(getMorseCode(nfd, { profile })).toBe(code);
+      expect(encode(upper, { profile })).toBe(code);
+      expect(encode(lower, { profile })).toBe(code);
+      expect(encode(nfd, { profile })).toBe(code);
+      expect(decode(code, { profile })).toBe(upper);
+    }
+  );
 
-  it('exposes the multiplication-sign alias and preserves its lookup behavior', () => {
-    expect(getProfile('international')!.aliases['×']).toBe('X');
-    expect(getMorseCode('×')).toBe('-..-');
-    expect(encode('×')).toBe('-..-');
+  it('exposes every international alias and preserves its lookup behavior', () => {
+    for (const [alias, canonical, code] of internationalAliases) {
+      expect(getProfile('international')!.aliases[alias]).toBe(canonical);
+      expect(getMorseCode(alias)).toBe(code);
+      expect(encode(alias)).toBe(code);
+    }
     expect(getAlphabet()['×']).toBeUndefined();
   });
 
@@ -140,6 +170,7 @@ describe('profile mappings', () => {
     expect(encode('&', { profile: 'extended-punctuation' })).toBe('.-...');
     expect(decode('.-...', { profile: 'extended-punctuation' })).toBe('&');
     expect(getOperationalSignal('Wait')?.code).toBe('.-...');
+    expect(getProsign('AS')?.code).toBe('.-...');
     expect(() => decode('.-...')).toThrow(RangeError);
     expect(() => encode('&')).toThrow(RangeError);
   });
@@ -201,5 +232,21 @@ describe('profile mappings', () => {
     expect(decodeCandidatesWithProfile('.-', profile)).toEqual([
       { wordIndex: 0, code: '.-', characters: ['A', 'Ȧ'] }
     ]);
+  });
+
+  it('rejects malformed profile and alias definitions in the internal builder', () => {
+    const invalidDefinitions = [
+      [() => createProfileForTesting([['AB', '.-']]), /multi-character key/],
+      [() => createProfileForTesting([['e\u0301', '..-..']]), /non-NFC key/],
+      [() => createProfileForTesting([['Ǎ', '...x']]), /invalid Morse code/],
+      [() => createProfileForTesting([['A', '.-']]), /duplicate character/],
+      [() => createProfileForTesting([], { aliases: { 'Ǎ': 'NOPE' } }), /unknown character/],
+      [() => createProfileForTesting([], { aliases: { A: 'X' } }), /canonical character/],
+      [() => createProfileForTesting([], { aliases: { ab: 'X' } }), /multi-character alias/],
+      [() => createProfileForTesting([], { aliases: { 'e\u0301': 'É' } }), /non-NFC alias/]
+    ] as const;
+    for (const [build, message] of invalidDefinitions) {
+      expect(build).toThrow(message);
+    }
   });
 });

@@ -7,70 +7,66 @@ normalization contract.
 
 ## Sources and Evidence Levels
 
-- ITU-R M.1677-1 (10/2009), *International Morse code*:
-  <https://www.itu.int/rec/R-REC-M.1677-1-200910-I/en>. This is the normative
-  baseline for the default profile.
-- ITU *Telegraph Regulations* (Paris, 1949), Article 34, section 262, page 44:
-  <https://search.itu.int/history/HistoryDigitalCollectionDocLibrary/1.36.48.en.100.pdf>.
-  The scanned table lists `ä .-.-`, `á or å .--.-`, `ch ----`, `ñ --.--`,
-  `ö ---.`, and `ü ..--` as letters that could be used between countries that
-  accepted them. This is historical international evidence, not a current
-  mandatory alphabet.
-- Morse Code World, *International Morse Code* character chart:
-  <https://morsecode.world/international/morse2.html>. This is a secondary
-  discovery chart. It separates non-standard punctuation from the ITU table and
-  groups several extended characters that share a code.
-- French Wikipedia, *Code Morse international*, encoding tables:
-  <https://fr.wikipedia.org/wiki/Code_Morse_international>. The extension
-  section is community documentation and has a citation request. It is used
-  only as limited secondary corroboration for the French and Portuguese accent
-  codes.
-- Portuguese Wikipedia, *Código Morse*, "Outros caracteres":
-  <https://pt.wikipedia.org/wiki/C%C3%B3digo_Morse>. This is community
-  documentation with the same limitation and is used only for the Portuguese
-  profile.
-- Portuguese Orthographic Agreement (1990), Base XIV:
-  <https://www.apcrsi.pt/dossiers_old/acordo_ortografico/acordo_ortografico_da_lingua_pt.pdf>.
-  It suppresses the diaeresis in Portuguese and adapted words; the mark is
-  retained only in derivatives of foreign proper names.
-- Unicode Standard Annex #15, *Unicode Normalization Forms*:
-  <https://www.unicode.org/reports/tr15/>. All text and character lookup still
-  use NFC only.
+Every source key used by the per-character table is expanded here with its
+title, URL, edition or page information, and evidence scope.
+
+| Key | Source | Edition / page | Scope |
+| --- | --- | --- | --- |
+| S1 | ITU-R M.1677-1, *International Morse code*: <https://www.itu.int/rec/R-REC-M.1677-1-200910-I/en> | 10/2009 | Normative ITU baseline for `international`. |
+| S2 | ITU *Telegraph Regulations* (Paris, 1949), Article 34, section 262: <https://search.itu.int/history/HistoryDigitalCollectionDocLibrary/1.36.48.en.100.pdf> | 1949, page 44 | Historical international table. It lists `ä .-.-`, `á or å .--.-`, `ch ----`, `ñ --.--`, `ö ---.`, and `ü ..--` for countries that accepted them; it is not a current mandatory alphabet. |
+| S3 | Morse Code World, *International Morse Code* character chart: <https://morsecode.world/international/morse2.html> | No edition or page; accessed 2026-12-12 | Secondary discovery chart. It separates non-standard punctuation from the ITU table and groups several extended characters that share a code. |
+| S4 | French Wikipedia, *Code Morse international*, encoding tables: <https://fr.wikipedia.org/wiki/Code_Morse_international> | No edition or page; accessed 2026-12-12 | Community documentation. The extension section carries a citation request, so it is corroboration only. |
+| S5 | Tooleem, *Convertisseur de code Morse*, French character table: <https://tooleem.com/fr/tools/morse-code-converter> | No edition or page; accessed 2026-12-12 | Secondary community language table. It independently lists the French `À`, `Ç`, and `È` extensions but is not a national standard. |
+| S6 | Portuguese Wikipedia, *Código Morse*, "Outros caracteres": <https://pt.wikipedia.org/wiki/C%C3%B3digo_Morse> | No edition or page; accessed 2026-12-12 | Community documentation. It is corroboration only. |
+| S7 | Tooleem, *Conversor de código Morse*, Portuguese character table: <https://tooleem.com/pt-br/tools/morse-code-converter> | No edition or page; accessed 2026-12-12 | Secondary community language table. It independently lists Portuguese `À`, `Ç`, and `Ü`, but it is not a national standard. |
+| S8 | Portuguese Decree-Law No. 43367, *Regulamento Telegráfico*, Article 16(6): <https://diariodarepublica.pt/dr/detalhe/decreto/43367-1960-513038> | 1960 | Historical national regulation. It lists extensions that could be used by mutual agreement but does not establish current national mappings for the `portuguese` profile. |
+| S9 | Portuguese Orthographic Agreement (1990), Base XIV: <https://www.apcrsi.pt/dossiers_old/acordo_ortografico/acordo_ortografico_da_lingua_pt.pdf> | 1990 | Orthographic evidence only. It suppresses the diaeresis in Portuguese and adapted words, retaining it only in derivatives of foreign proper names. |
+| S10 | Unicode Standard Annex #15, *Unicode Normalization Forms*: <https://www.unicode.org/reports/tr15/> | Current online edition; accessed 2026-12-12 | Normative definition of NFC and NFD used by all text and character lookup. |
 
 No third-party source code, data file, or generated dataset was copied. The
-implementation contains the factual character-to-code assignments selected
-from the reviewed sources, with the classifications below.
+implementation contains only the factual character-to-code assignments listed
+below. French and Portuguese are intentionally presented as community
+extension subsets, not as official national alphabets.
 
-## Accepted Mappings
+## Per-Character Evidence Table
 
-The code is stored in canonical uppercase form. Lowercase and canonically
-equivalent input forms are accepted through explicit aliases; decoding always
-returns the canonical character in the selected profile.
+This table is the authoritative record for every accepted extension. The code
+is stored in canonical uppercase form. Lowercase and canonically equivalent
+input forms are accepted through explicit aliases; decoding always returns the
+canonical character in the selected profile. For punctuation, uppercase,
+lowercase, NFC, and NFD forms are identical.
 
-| Profile | Unicode | Character | Morse | Source and scope | Collision / decision |
-| --- | --- | --- | --- | --- | --- |
-| `extended-punctuation` | U+0021 | `!` | `-.-.--` | Morse Code World; community punctuation table | No ordinary-code collision. Opt-in only. |
-| `extended-punctuation` | U+003B | `;` | `-.-.-.` | Morse Code World; community punctuation table | No ordinary-code collision. Opt-in only. |
-| `extended-punctuation` | U+0026 | `&` | `.-...` | Morse Code World; community punctuation table | Collides with ITU Wait and AS proword. Ordinary `decode()` under this profile returns `&`; it does not infer a prosign. |
-| `extended-punctuation` | U+005F | `_` | `..--.-` | Morse Code World; community punctuation table | No ordinary-code collision. Opt-in only. |
-| `extended-punctuation` | U+0024 | `$` | `...-..-` | Morse Code World; community punctuation table | No ordinary-code collision. Opt-in only. |
-| `spanish` | U+00C1 / U+00E1 | `Á` / `á` | `.--.-` | ITU 1949 §262 (`á`); Morse Code World | The same code is used for `À`/`Å` in other profiles. Only `Á` is canonical in `spanish`. |
-| `spanish` | U+00D1 / U+00F1 | `Ñ` / `ñ` | `--.--` | ITU 1949 §262; Morse Code World | `Ń` shares this code in some secondary tables. Only `Ñ` is canonical in `spanish`. |
-| `spanish` | U+00DC / U+00FC | `Ü` / `ü` | `..--` | ITU 1949 §262; Morse Code World | `Ŭ` shares this code in some tables. Only `Ü` is canonical in `spanish`. |
-| `german` | U+00C4 / U+00E4 | `Ä` / `ä` | `.-.-` | ITU 1949 §262; Morse Code World | `Ą`/`Æ` share this code. Only `Ä` is canonical in `german`. |
-| `german` | U+00D6 / U+00F6 | `Ö` / `ö` | `---.` | ITU 1949 §262; Morse Code World | `Ó`/`Ø` share this code. Only `Ö` is canonical in `german`. |
-| `german` | U+00DC / U+00FC | `Ü` / `ü` | `..--` | ITU 1949 §262; Morse Code World | `Ŭ` shares this code. Only `Ü` is canonical in `german`. |
-| `french` | U+00C0 / U+00E0 | `À` / `à` | `.--.-` | Morse Code World; French community table | Limited secondary evidence. `Á`/`Å` share the code; only `À` is canonical in `french`. |
-| `french` | U+00C7 / U+00E7 | `Ç` / `ç` | `-.-..` | Morse Code World; French community table | Limited secondary evidence. `Ć`/`Ĉ` share the code; only `Ç` is canonical in `french`. |
-| `french` | U+00C8 / U+00E8 | `È` / `è` | `.-..-` | Morse Code World; French community table | Limited secondary evidence. `Ł` shares the code; only `È` is canonical in `french`. |
-| `portuguese` | U+00C0 / U+00E0 | `À` / `à` | `.--.-` | Morse Code World; Portuguese community table | Limited secondary evidence. `Á`/`Å` share the code; only `À` is canonical in `portuguese`. |
-| `portuguese` | U+00C7 / U+00E7 | `Ç` / `ç` | `-.-..` | Morse Code World; Portuguese community table | Limited secondary evidence. `Ć`/`Ĉ` share the code; only `Ç` is canonical in `portuguese`. |
+| Profile | Character (canonical / lowercase) | Unicode code point (canonical / lowercase) | NFC | NFD | Morse | Source keys and evidence scope | Collision / acceptance decision |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `extended-punctuation` | `!` / `!` | U+0021 / U+0021 | `!` | `!` | `-.-.--` | S3; secondary chart. No primary ITU punctuation source. | No ordinary-code collision. Accepted as an opt-in, non-ITU character. |
+| `extended-punctuation` | `;` / `;` | U+003B / U+003B | `;` | `;` | `-.-.-.` | S3; secondary chart. No primary ITU punctuation source. | No ordinary-code collision. Accepted as an opt-in, non-ITU character. |
+| `extended-punctuation` | `&` / `&` | U+0026 / U+0026 | `&` | `&` | `.-...` | S3; secondary chart. No primary ITU punctuation source. | Shares `.-...` with the ITU Wait signal and the `AS` prosign. Accepted only as an ordinary character in this opt-in profile; `decode()` does not infer Wait or AS. |
+| `extended-punctuation` | `_` / `_` | U+005F / U+005F | `_` | `_` | `..--.-` | S3; secondary chart. No primary ITU punctuation source. | No ordinary-code collision. Accepted as an opt-in, non-ITU character. |
+| `extended-punctuation` | `$` / `$` | U+0024 / U+0024 | `$` | `$` | `...-..-` | S3; secondary chart. No primary ITU punctuation source. | No ordinary-code collision. Accepted as an opt-in, non-ITU character. |
+| `spanish` | `Á` / `á` | U+00C1 / U+00E1 | `Á` / `á` | `A` + U+0301 / `a` + U+0301 | `.--.-` | S2, historical international table (`á`); S3, secondary chart. | `À` in French and `Å` in Nordic tables share `.--.-`; only `Á` is canonical in `spanish`. Accepted from the historical ITU extension table. |
+| `spanish` | `Ñ` / `ñ` | U+00D1 / U+00F1 | `Ñ` / `ñ` | `N` + U+0303 / `n` + U+0303 | `--.--` | S2, historical international table; S3, secondary chart. | `Ń` shares `--.--` in some secondary tables; only `Ñ` is canonical in `spanish`. Accepted from the historical ITU extension table. |
+| `spanish` | `Ü` / `ü` | U+00DC / U+00FC | `Ü` / `ü` | `U` + U+0308 / `u` + U+0308 | `..--` | S2, historical international table; S3, secondary chart. | `Ŭ` shares `..--` in some tables; only `Ü` is canonical in `spanish`. Accepted from the historical ITU extension table. |
+| `german` | `Ä` / `ä` | U+00C4 / U+00E4 | `Ä` / `ä` | `A` + U+0308 / `a` + U+0308 | `.-.-` | S2, historical international table; S3, secondary chart. | `Ą` and `Æ` share `.-.-`; only `Ä` is canonical in `german`. Accepted from the historical ITU extension table. |
+| `german` | `Ö` / `ö` | U+00D6 / U+00F6 | `Ö` / `ö` | `O` + U+0308 / `o` + U+0308 | `---.` | S2, historical international table; S3, secondary chart. | `Ó` and `Ø` share `---.`; only `Ö` is canonical in `german`. Accepted from the historical ITU extension table. |
+| `german` | `Ü` / `ü` | U+00DC / U+00FC | `Ü` / `ü` | `U` + U+0308 / `u` + U+0308 | `..--` | S2, historical international table; S3, secondary chart. | `Ŭ` shares `..--`; only `Ü` is canonical in `german`. Accepted from the historical ITU extension table. |
+| `french` | `À` / `à` | U+00C0 / U+00E0 | `À` / `à` | `A` + U+0300 / `a` + U+0300 | `.--.-` | S3; S4 and S5, community/secondary French tables. No national-standard source found. | `Á` and `Å` share `.--.-`; only `À` is canonical in `french`. Accepted as a limited community extension, not official national coverage. |
+| `french` | `Ç` / `ç` | U+00C7 / U+00E7 | `Ç` / `ç` | `C` + U+0327 / `c` + U+0327 | `-.-..` | S3; S4 and S5, community/secondary French tables. No national-standard source found. | `Ć` and `Ĉ` share `-.-..`; only `Ç` is canonical in `french`. Accepted as a limited community extension, not official national coverage. |
+| `french` | `È` / `è` | U+00C8 / U+00E8 | `È` / `è` | `E` + U+0300 / `e` + U+0300 | `.-..-` | S3; S4 and S5, community/secondary French tables. No national-standard source found. | `Ł` shares `.-..-`; only `È` is canonical in `french`. Accepted as a limited community extension, not official national coverage. |
+| `portuguese` | `À` / `à` | U+00C0 / U+00E0 | `À` / `à` | `A` + U+0300 / `a` + U+0300 | `.--.-` | S3; S6 and S7, community/secondary Portuguese tables; S8 is contextual historical evidence only. No current national-standard mapping found. | `Á` and `Å` share `.--.-`; only `À` is canonical in `portuguese`. Accepted as a limited community extension, not official national coverage. |
+| `portuguese` | `Ç` / `ç` | U+00C7 / U+00E7 | `Ç` / `ç` | `C` + U+0327 / `c` + U+0327 | `-.-..` | S3; S6 and S7, community/secondary Portuguese tables; S8 is contextual historical evidence only. No current national-standard mapping found. | `Ć` and `Ĉ` share `-.-..`; only `Ç` is canonical in `portuguese`. Accepted as a limited community extension, not official national coverage. |
 
 `É`/`é` is already part of the ITU baseline and remains canonical in every
 profile. The international typographic aliases (`’`, `–`, `−`, `“`, `”`) are
 also retained in every profile. They are aliases, not additional entries in
 `getAlphabet()`. The `× → X` alias is also exposed in `aliases`, while both
 `×` and `X` continue to encode as `-..-`.
+
+The Portuguese profile deliberately does not include `Ü`. S7 is only a
+secondary community table that still lists it, while S9 shows that modern
+Portuguese orthography suppresses the diaeresis except in foreign-name
+derivatives. S8 lists historical negotiated extensions but provides no current
+national Morse mapping for `À` or `Ç`; it is therefore not used as positive
+evidence for those characters.
 
 The em dash (`—`, U+2014) is not added as a text alias in this phase. It is
 still normalized to a dash only in Morse input for compatibility with existing
@@ -88,8 +84,8 @@ unsupported even if a secondary chart shows a possible pattern.
 | --- | --- | --- | --- | --- | --- |
 | Spanish | `á é í ó ú ü ñ ¿ ¡ ch ll` | `É` (ITU); `Á Ñ Ü` (`spanish`) | `Í Ó Ú ¿ ¡ CH LL` | ITU 1949 §262; Morse Code World | `Ó` shares `---.` with `Ö`/`Ø`; inverted punctuation has no verified ordinary code. Verify national usage. |
 | German | `ä ö ü ß ch` | `Ä Ö Ü` (`german`) | `ß CH` | ITU 1949 §262; Morse Code World | `CH` is a digraph and `ß` has no verified code in the reviewed primary source. Further verification needed. |
-| French | `à â æ ç é è ê ë î ï ô œ ù û ü ÿ` | `É` (ITU); `À Ç È` (`french`) | `Â Æ Ê Ë Î Ï Ô Œ Ù Û Ü Ÿ` | Morse Code World; French community table | `À` shares `.--.-` with `Á`/`Å`; `Ç` shares `-.-..` with `Ć`/`Ĉ`; `Œ`/`Æ` have no verified code. Limited secondary evidence. |
-| Portuguese | `á â ã à ç é ê í ó ô õ ú ü` | `É` (ITU); `À Ç` (`portuguese`) | `Á Â Ã Ê Í Ó Ô Õ Ú Ü` | Portuguese community table; Morse Code World; 1990 Orthographic Agreement Base XIV | `Ã`/`Õ` lack verified distinct Morse mappings; `Ü` was removed because modern Portuguese suppresses the diaeresis except foreign-name derivatives. Further national verification needed. |
+| French | `à â æ ç é è ê ë î ï ô œ ù û ü ÿ` | `É` (ITU); `À Ç È` (`french`, community subset) | `Â Æ Ê Ë Î Ï Ô Œ Ù Û Ü Ÿ` | S3; S4 and S5 community/secondary French tables | `À` shares `.--.-` with `Á`/`Å`; `Ç` shares `-.-..` with `Ć`/`Ĉ`; `Œ`/`Æ` have no verified code. Limited community evidence, not a national standard. |
+| Portuguese | `á â ã à ç é ê í ó ô õ ú ü` | `É` (ITU); `À Ç` (`portuguese`, community subset) | `Á Â Ã Ê Í Ó Ô Õ Ú Ü` | S3; S6 and S7 community/secondary Portuguese tables; S8 historical context; S9 orthography | `Ã`/`Õ` lack verified distinct Morse mappings; `Ü` was removed because modern Portuguese suppresses the diaeresis except foreign-name derivatives. No current national Morse mapping found; further national verification needed. |
 | Italian | `à è é ì ò ù` | `É` (ITU) only | `À È Ì Ò Ù` | Morse Code World only | No verified Italian national/profile source; do not reuse French codes as Italian coverage. |
 | Swedish | `å ä ö` | None beyond international Latin | `Å Ä Ö` | Morse Code World; historical ITU 1949 pattern | `Ä` shares `.-.-` with `Æ`/`Ą`; `Ö` shares `---.` with `Ø`/`Ó`; no Swedish profile. |
 | Norwegian | `å æ ø` | None beyond international Latin | `Å Æ Ø` | Morse Code World; historical ITU 1949 pattern | `Æ`/`Ø` collide with German/Spanish candidates; no Norwegian profile. |
@@ -171,6 +167,12 @@ Internally, each profile is built from canonical entries and validated for:
 - duplicate canonical keys;
 - alias collisions and missing alias targets;
 - reverse-code collisions.
+
+The public `casePolicy` value is `explicit-case-aliases`. It means that ASCII
+lowercase forms and generated lowercase accented forms are accepted only when
+an explicit one-code-point alias can be derived safely. No general Unicode
+uppercase or lowercase conversion is applied, so unsupported scripts and
+characters such as `ß` are not folded or expanded.
 
 The reverse index is stored as frozen data. `decode()` refuses an ambiguous
 ordinary token instead of choosing the first inserted character.

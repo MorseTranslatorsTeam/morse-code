@@ -46,8 +46,8 @@ Opt-in profiles are available through the optional `profile` option:
 | `extended-punctuation` | `! ; & _ $` | Non-ITU punctuation with common usage |
 | `spanish` | `Á Ñ Ü` | Historical ITU 1949 §262 extensions |
 | `german` | `Ä Ö Ü` | Historical ITU 1949 §262 extensions |
-| `french` | `À Ç È` | Community-documented accents; limited secondary evidence |
-| `portuguese` | `À Ç` | Community-documented accents; limited secondary evidence |
+| `french` | `À Ç È` | Limited community-documented subset; not an official national alphabet |
+| `portuguese` | `À Ç` | Limited community-documented subset; not an official national alphabet |
 
 The profile system is text-only in this release. Audio APIs continue to use the default international character set and throw `RangeError` if a `profile` option is supplied rather than silently ignoring it. The `CH` digraph and German `ß` are deliberately deferred because they cannot be added without an explicit tokenization policy or stronger provenance. See [the Phase 6.2 profile report](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-2-profiles.md) for per-character sources, collision analysis, and deferred coverage. The earlier [Phase 6.1 standards audit](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-1-standards.md) remains the reference for the ITU baseline and prosign design.
 

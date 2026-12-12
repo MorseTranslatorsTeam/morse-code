@@ -34,7 +34,7 @@ export interface MorseProfile {
   readonly displayName: string;
   readonly description: string;
   readonly normalization: 'NFC';
-  readonly casePolicy: 'ascii-uppercase-explicit-aliases';
+  readonly casePolicy: 'explicit-case-aliases';
   readonly alphabet: MorseAlphabet;
   readonly aliases: Readonly<Record<string, string>>;
   readonly ambiguousCodes: readonly MorseReverseCollision[];
@@ -52,6 +52,7 @@ interface ProfileDefinition {
   readonly displayName: string;
   readonly description: string;
   readonly entries: readonly (readonly [string, string])[];
+  readonly extraAliases?: Readonly<Record<string, string>>;
   readonly sources: readonly MorseProfileSource[];
 }
 
@@ -61,7 +62,7 @@ export interface InternalProfile {
   readonly displayName: string;
   readonly description: string;
   readonly normalization: 'NFC';
-  readonly casePolicy: 'ascii-uppercase-explicit-aliases';
+  readonly casePolicy: 'explicit-case-aliases';
   readonly alphabet: Readonly<Record<string, string>>;
   readonly aliases: Readonly<Record<string, string>>;
   readonly reverse: Readonly<Record<string, readonly string[]>>;
@@ -95,10 +96,22 @@ const frenchReferenceTable = {
   scope: 'community' as const
 };
 
+const tooleemFrenchReferenceTable = {
+  title: 'Tooleem, Convertisseur de code Morse, French character table',
+  url: 'https://tooleem.com/fr/tools/morse-code-converter',
+  scope: 'secondary' as const
+};
+
 const portugueseReferenceTable = {
   title: 'Código Morse, Outros caracteres (Portuguese Wikipedia)',
   url: 'https://pt.wikipedia.org/wiki/C%C3%B3digo_Morse',
   scope: 'community' as const
+};
+
+const tooleemPortugueseReferenceTable = {
+  title: 'Tooleem, Conversor de código Morse, Portuguese character table',
+  url: 'https://tooleem.com/pt-br/tools/morse-code-converter',
+  scope: 'secondary' as const
 };
 
 function extraEntries(
@@ -152,24 +165,36 @@ const definitions: readonly ProfileDefinition[] = Object.freeze([
   },
   {
     id: 'french',
-    displayName: 'French Morse extensions',
-    description: 'The international character set plus the commonly documented French accents.',
+    displayName: 'French Morse community extensions',
+    description:
+      'The international character set plus a limited French accent subset documented by community tables; this is not a claim of official national coverage.',
     entries: extraEntries(
       ['À', '.--.-'],
       ['Ç', '-.-..'],
       ['È', '.-..-']
     ),
-    sources: [ituMorseStandard, morseCodeWorldChart, frenchReferenceTable]
+    sources: [
+      ituMorseStandard,
+      morseCodeWorldChart,
+      frenchReferenceTable,
+      tooleemFrenchReferenceTable
+    ]
   },
   {
     id: 'portuguese',
-    displayName: 'Portuguese Morse extensions',
-    description: 'The international character set plus the limited Portuguese accents in the reviewed tables.',
+    displayName: 'Portuguese Morse community extensions',
+    description:
+      'The international character set plus a limited Portuguese accent subset documented by community tables; this is not a claim of official national coverage.',
     entries: extraEntries(
       ['À', '.--.-'],
       ['Ç', '-.-..']
     ),
-    sources: [ituMorseStandard, morseCodeWorldChart, portugueseReferenceTable]
+    sources: [
+      ituMorseStandard,
+      morseCodeWorldChart,
+      portugueseReferenceTable,
+      tooleemPortugueseReferenceTable
+    ]
   }
 ]);
 
@@ -183,12 +208,12 @@ function createProfile(definition: ProfileDefinition): InternalProfile {
   const reverse: Record<string, string[]> = Object.create(null);
 
   for (const [character, code] of definition.entries) {
-    if (Array.from(character).length !== 1) {
-      fail(`Profile "${definition.id}" contains a multi-character key: ${JSON.stringify(character)}`);
-    }
     const normalized = character.normalize('NFC');
     if (normalized !== character) {
       fail(`Profile "${definition.id}" contains a non-NFC key: ${JSON.stringify(character)}`);
+    }
+    if (Array.from(normalized).length !== 1) {
+      fail(`Profile "${definition.id}" contains a multi-character key: ${JSON.stringify(character)}`);
     }
     if (!/^[.-]+$/u.test(code)) {
       fail(`Profile "${definition.id}" contains an invalid Morse code for ${JSON.stringify(character)}`);
@@ -206,6 +231,12 @@ function createProfile(definition: ProfileDefinition): InternalProfile {
   const aliases = Object.create(null) as Record<string, string>;
   function addAlias(alias: string, target: string): void {
     const normalizedAlias = alias.normalize('NFC');
+    if (normalizedAlias !== alias) {
+      fail(`Profile "${definition.id}" contains a non-NFC alias: ${JSON.stringify(alias)}`);
+    }
+    if (Array.from(normalizedAlias).length !== 1) {
+      fail(`Profile "${definition.id}" contains a multi-character alias: ${JSON.stringify(alias)}`);
+    }
     if (Object.hasOwn(alphabet, normalizedAlias)) {
       fail(`Profile "${definition.id}" alias collides with a canonical character: ${JSON.stringify(alias)}`);
     }
@@ -219,6 +250,7 @@ function createProfile(definition: ProfileDefinition): InternalProfile {
   }
 
   for (const [alias, target] of Object.entries(internationalTextAliases)) addAlias(alias, target);
+  for (const [alias, target] of Object.entries(definition.extraAliases ?? {})) addAlias(alias, target);
   for (const character of normalizedKeys) {
     const lower = character.toLowerCase();
     if (lower !== character && Array.from(lower).length === 1 && lower.toUpperCase() === character) {
@@ -239,7 +271,7 @@ function createProfile(definition: ProfileDefinition): InternalProfile {
     displayName: definition.displayName,
     description: definition.description,
     normalization: 'NFC',
-    casePolicy: 'ascii-uppercase-explicit-aliases',
+    casePolicy: 'explicit-case-aliases',
     alphabet: Object.freeze(alphabet),
     aliases: Object.freeze(aliases),
     reverse: Object.freeze(frozenReverse),
@@ -354,13 +386,15 @@ export function decodeCandidatesWithProfile(
 
 /** @internal Create a synthetic profile for collision tests only. */
 export function createProfileForTesting(
-  extra: readonly (readonly [string, string])[]
+  extra: readonly (readonly [string, string])[],
+  options: { readonly aliases?: Readonly<Record<string, string>> } = {}
 ): InternalProfile {
   return createProfile({
     id: 'international',
     displayName: 'Synthetic test profile',
     description: 'Internal profile used to exercise reverse-collision handling.',
     entries: extraEntries(...extra),
+    extraAliases: options.aliases,
     sources: []
   });
 }
