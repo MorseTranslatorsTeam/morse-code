@@ -1,9 +1,23 @@
-export { getAlphabet, getMorseCode } from './alphabet.js';
+export {
+  decodeCandidates,
+  getAlphabet,
+  getMorseCode,
+  getProfile,
+  listProfiles
+} from './profiles.js';
 export { encode } from './encoder.js';
 export { decode } from './decoder.js';
 export { normalizeMorse, normalizeText } from './normalize.js';
 export { isValidMorse } from './validate.js';
 export type { MorseAlphabet } from './types.js';
+export type {
+  MorseDecodeCandidate,
+  MorseProfile,
+  MorseProfileId,
+  MorseProfileOptions,
+  MorseProfileSource,
+  MorseReverseCollision
+} from './profiles.js';
 export { encodeOperationalSignal, getOperationalSignal, getOperationalSignals } from './operational-signals.js';
 export type { MorseOperationalSignal } from './operational-signals.js';
 export { encodeProsign, getProsign, getProsigns } from './prosigns.js';

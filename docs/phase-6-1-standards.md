@@ -209,8 +209,11 @@ fraction boundaries cannot be inferred reliably from arbitrary text.
 
 ## Multilingual profile architecture
 
-The default profile remains `international`. A future profile should be an
-immutable data object with explicit normalization and collision policy:
+The default profile remains `international`. A profile is an immutable data
+object with explicit normalization and collision policy:
+
+The Phase 6.2 implementation and accepted character matrix are documented in
+[`phase-6-2-profiles.md`](phase-6-2-profiles.md).
 
 ```ts
 interface MorseProfile {

@@ -16,6 +16,7 @@ vi.mock('mpg123-decoder', () => ({
   }
 }));
 import { decodeMp3, decodeMp3Morse, decodeMp3Auto } from '../src/adapters/mp3/browser.js';
+import type { MorseAudioDecodeOptions, MorseAutoDecodeOptions } from '../src/audio/types.js';
 
 // Header accepted by validation; decoder implementation is a lifecycle test double.
 const fake = new Uint8Array(417);
@@ -74,6 +75,13 @@ describe('browser worker lifecycle', () => {
   it('enforces options and third-argument limits for both browser decode APIs', async () => {
     await expect(decodeMp3Morse(fake, { wpm: 20, maxInputBytes: 1 })).rejects.toThrow(RangeError);
     await expect(decodeMp3Auto(fake, { maxInputBytes: 1 }, { maxInputBytes: 1000 })).rejects.toThrow(RangeError);
+  });
+  it('rejects text profiles before creating the MP3 worker', async () => {
+    const profile = { wpm: 20, profile: 'spanish' } as unknown as MorseAudioDecodeOptions;
+    const autoProfile = { profile: 'spanish' } as unknown as MorseAutoDecodeOptions;
+    await expect(decodeMp3Morse(fake, profile)).rejects.toThrow(/Audio APIs do not support text profiles/);
+    await expect(decodeMp3Auto(fake, autoProfile)).rejects.toThrow(/Audio APIs do not support text profiles/);
+    expect(state.created).toBe(0);
   });
   it('rejects a stricter incoming limit even if the first call allows more', async () => {
     state.mode = 'hang'; vi.useFakeTimers();
