@@ -100,7 +100,6 @@ try {
     'dist/audio/wav.d.ts',
     'dist/audio/decoder/audio-decoder.d.ts',
     'dist/audio/decoder/auto-decoder.d.ts',
-    'dist/audio/profile-boundary.d.ts',
     'dist/adapters/mp3/index.d.ts',
     'dist/adapters/mp3/index.js',
     'dist/adapters/mp3/browser.d.ts',

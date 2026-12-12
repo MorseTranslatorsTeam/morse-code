@@ -34,7 +34,7 @@ Commands were run from the repository root after `npm ci`.
 | `npm test` | 19 files passed, 671 tests passed |
 | `npm run build` | Passed |
 | `npm run typecheck:examples` | Passed |
-| `npm run verify:package` | Passed; 80 files, 62,352-byte tarball |
+| `npm run verify:package` | Passed; 78-file tarball |
 | `npm run verify:compatibility` | Passed; breaking TypeScript source differences confirmed |
 | `npm run browser:smoke` | Passed in Chrome 159 |
 | `git diff --check` | Passed |
@@ -50,6 +50,7 @@ does not import `src/` or `dist/` directly.
 
 Verified inventory:
 
+- `npm run build` removes `dist/` before compilation, so stale generated files cannot enter a local tarball. CI initially exposed a stale untracked `dist/audio/profile-boundary.*` pair from an earlier iteration; the build now cleans it.
 - Root, `morsetranslators/mp3`, `/mp3/node`, and `/mp3/browser` declarations and runtime entries exist.
 - Every published `dist/**/*.js` file has a matching `.d.ts` file.
 - `README.md`, `LICENSE`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`, and `third-party/mpg123-COPYING.txt` are present.

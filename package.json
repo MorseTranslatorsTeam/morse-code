@@ -32,7 +32,8 @@
     "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.json",
     "test": "vitest run",
     "typecheck:examples": "tsc -p tsconfig.examples.json",
     "verify:package": "npm run build && node scripts/verify-package.mjs",

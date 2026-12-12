@@ -508,7 +508,8 @@ try {
 ```bash
 npm ci                       # Install the locked development dependencies
 npm test                     # Run the Vitest suite
-npm run build                # Build JavaScript and TypeScript declarations
+npm run clean                # Remove the generated dist directory
+npm run build                # Clean, then build JavaScript and TypeScript declarations
 npm run typecheck:examples   # Type-check example code without emitting files
 npm run verify:package       # Build, pack, install, and test a clean consumer
 npm run verify:compatibility # Compare the tarball with the published 1.0.0 API
