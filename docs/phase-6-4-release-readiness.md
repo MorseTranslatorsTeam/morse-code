@@ -3,8 +3,12 @@
 ## Scope
 
 Phase 6.4 validates the Phase 6.1–6.3 work before any npm release. It does not add
-language mappings, audio algorithms, or runtime dependencies. The only product code
-change is a reproducible example-page fix described below.
+language mappings, audio algorithms, or runtime dependencies. The phase includes three
+narrowly scoped fixes:
+
+- The browser MP3 example clears stale results and invalidates in-flight requests when the profile changes.
+- `decodeWav()` preserves the 1.0.0 invalid-WAV `RangeError` behavior when JavaScript callers omit the required options argument.
+- `npm run build` removes `dist/` first so stale generated files cannot enter a local tarball.
 
 - Baseline: `main` at `13fc4b61a368aaec7d7c0dc3eb502352d25e4357`
 - Branch: `feat/phase-6-4-release-readiness`
@@ -182,6 +186,18 @@ None of these default-International cases uses the new `ambiguous-morse` state, 
 existing status meanings are unchanged.
 
 Two genuine TypeScript source-compatibility differences were reproduced.
+
+### MP3 subpath TypeScript compatibility
+
+The baseline/candidate comparison now compiles representative consumers for
+`morsetranslators/mp3`, `morsetranslators/mp3/node`, and `morsetranslators/mp3/browser`:
+
+- Legacy consumers using `decodeMp3(bytes)`, `decodeMp3Morse(bytes, { wpm: 20 })`, and `decodeMp3Auto(bytes)` compile against both 1.0.0 and the candidate tarball.
+- A candidate-only consumer passing `profile` through all three subpaths fails against 1.0.0 and compiles against the candidate.
+- A candidate-only automatic-decode consumer that switches on `ambiguous-morse` and narrows `supported: false` candidate reasons fails against 1.0.0 and compiles against the candidate.
+
+This confirms that legacy MP3 calls remain source-compatible while the new Profile and
+automatic-decode result types are exposed through the public subpaths.
 
 ### 1. Exhaustive automatic-decode switches
 

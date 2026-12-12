@@ -301,6 +301,118 @@ const candidate: MorseAutoDecodeCandidate = { ...timing, supported: false };
 void candidate;
 `;
 
+const legacyMp3Consumer = `import {
+  decodeMp3 as decodeMp3Generic,
+  decodeMp3Auto as decodeMp3AutoGeneric,
+  decodeMp3Morse as decodeMp3MorseGeneric,
+  type Mp3AudioData,
+  type Mp3Limits
+} from 'morsetranslators/mp3';
+import {
+  decodeMp3 as decodeMp3Node,
+  decodeMp3Auto as decodeMp3AutoNode,
+  decodeMp3Morse as decodeMp3MorseNode
+} from 'morsetranslators/mp3/node';
+import {
+  decodeMp3 as decodeMp3Browser,
+  decodeMp3Auto as decodeMp3AutoBrowser,
+  decodeMp3Morse as decodeMp3MorseBrowser
+} from 'morsetranslators/mp3/browser';
+
+declare const bytes: Uint8Array;
+const limits: Mp3Limits = { maxInputBytes: 1024 };
+const genericPcm: Promise<Mp3AudioData> = decodeMp3Generic(bytes, limits);
+const nodePcm: Promise<Mp3AudioData> = decodeMp3Node(bytes);
+const browserPcm: Promise<Mp3AudioData> = decodeMp3Browser(bytes);
+const genericMorse = decodeMp3MorseGeneric(bytes, { wpm: 20 });
+const nodeMorse = decodeMp3MorseNode(bytes, { wpm: 20 });
+const browserMorse = decodeMp3MorseBrowser(bytes, { wpm: 20 });
+const genericAuto = decodeMp3AutoGeneric(bytes);
+const nodeAuto = decodeMp3AutoNode(bytes);
+const browserAuto = decodeMp3AutoBrowser(bytes);
+
+async function describeLegacy(
+  result: Awaited<ReturnType<typeof decodeMp3AutoNode>>
+): Promise<string> {
+  if (result.status === 'decoded') return result.text;
+  if (result.status === 'ambiguous') return String(result.candidates.length);
+  if (result.status === 'unsupported-morse') return result.candidate.morse;
+  return result.status;
+}
+
+void [genericPcm, nodePcm, browserPcm, genericMorse, nodeMorse, browserMorse,
+  genericAuto, nodeAuto, browserAuto, describeLegacy];
+`;
+
+const candidateProfileConsumer = `import {
+  decodeMp3Auto as decodeMp3AutoGeneric,
+  decodeMp3Morse as decodeMp3MorseGeneric
+} from 'morsetranslators/mp3';
+import {
+  decodeMp3Auto as decodeMp3AutoNode,
+  decodeMp3Morse as decodeMp3MorseNode
+} from 'morsetranslators/mp3/node';
+import {
+  decodeMp3Auto as decodeMp3AutoBrowser,
+  decodeMp3Morse as decodeMp3MorseBrowser
+} from 'morsetranslators/mp3/browser';
+
+declare const bytes: Uint8Array;
+const genericManual = decodeMp3MorseGeneric(bytes, { wpm: 20, profile: 'spanish' });
+const nodeManual = decodeMp3MorseNode(bytes, { wpm: 20, profile: 'spanish' });
+const browserManual = decodeMp3MorseBrowser(bytes, { wpm: 20, profile: 'spanish' });
+const genericAuto = decodeMp3AutoGeneric(bytes, { profile: 'spanish' });
+const nodeAuto = decodeMp3AutoNode(bytes, { profile: 'spanish' });
+const browserAuto = decodeMp3AutoBrowser(bytes, { profile: 'spanish' });
+
+void [genericManual, nodeManual, browserManual, genericAuto, nodeAuto, browserAuto];
+`;
+
+const candidateAutoConsumer = `import type { MorseAutoDecodeCandidate } from 'morsetranslators';
+import { decodeMp3Auto as decodeMp3AutoGeneric } from 'morsetranslators/mp3';
+import { decodeMp3Auto as decodeMp3AutoNode } from 'morsetranslators/mp3/node';
+import { decodeMp3Auto as decodeMp3AutoBrowser } from 'morsetranslators/mp3/browser';
+
+type GenericAuto = Awaited<ReturnType<typeof decodeMp3AutoGeneric>>;
+type NodeAuto = Awaited<ReturnType<typeof decodeMp3AutoNode>>;
+type BrowserAuto = Awaited<ReturnType<typeof decodeMp3AutoBrowser>>;
+
+function assertNever(value: never): never {
+  throw new Error(String(value));
+}
+
+function describe(result: GenericAuto | NodeAuto | BrowserAuto): string {
+  switch (result.status) {
+    case 'decoded':
+      return result.text;
+    case 'ambiguous':
+      return result.candidates.map(describeCandidate).join(', ');
+    case 'ambiguous-morse':
+      return result.ambiguous.map(entry => entry.characters.join('/')).join(', ');
+    case 'unsupported-morse':
+      return result.candidate.morse;
+    case 'no-signal':
+    case 'no-match':
+      return result.status;
+    default:
+      return assertNever(result);
+  }
+}
+
+function describeCandidate(candidate: MorseAutoDecodeCandidate): string {
+  if (candidate.supported) return candidate.text;
+  if (candidate.reason === 'ambiguous-morse') {
+    return candidate.ambiguous.map(entry => entry.characters.join('/')).join(', ');
+  }
+  return 'unsupported-morse';
+}
+
+declare const generic: GenericAuto;
+declare const node: NodeAuto;
+declare const browser: BrowserAuto;
+void [describe(generic), describe(node), describe(browser), describeCandidate];
+`;
+
 function installBaseline(directory) {
   execFileSync(
     npm,
@@ -353,6 +465,9 @@ try {
     write(join(directory, 'default-consumer.ts'), defaultTypedConsumer);
     write(join(directory, 'exhaustive-consumer.ts'), exhaustiveConsumer);
     write(join(directory, 'construction-consumer.ts'), constructionConsumer);
+    write(join(directory, 'legacy-mp3-consumer.ts'), legacyMp3Consumer);
+    write(join(directory, 'candidate-profile-consumer.ts'), candidateProfileConsumer);
+    write(join(directory, 'candidate-auto-consumer.ts'), candidateAutoConsumer);
   }
 
   installBaseline(baselineDirectory);
@@ -438,6 +553,23 @@ try {
   assert.notEqual(candidateConstruction.status, 0, 'Expected candidate construction to require reason');
   assert.match(`${candidateConstruction.stdout}${candidateConstruction.stderr}`, /reason/u);
 
+  const baselineLegacyMp3 = compile(baselineDirectory, 'legacy-mp3-consumer.ts');
+  const candidateLegacyMp3 = compile(candidateDirectory, 'legacy-mp3-consumer.ts');
+  assert.equal(baselineLegacyMp3.status, 0, baselineLegacyMp3.stderr || baselineLegacyMp3.stdout);
+  assert.equal(candidateLegacyMp3.status, 0, candidateLegacyMp3.stderr || candidateLegacyMp3.stdout);
+
+  const baselineProfile = compile(baselineDirectory, 'candidate-profile-consumer.ts');
+  const candidateProfile = compile(candidateDirectory, 'candidate-profile-consumer.ts');
+  assert.notEqual(baselineProfile.status, 0, 'Expected 1.0.0 to reject the profile option');
+  assert.match(`${baselineProfile.stdout}${baselineProfile.stderr}`, /profile/u);
+  assert.equal(candidateProfile.status, 0, candidateProfile.stderr || candidateProfile.stdout);
+
+  const baselineAuto = compile(baselineDirectory, 'candidate-auto-consumer.ts');
+  const candidateAuto = compile(candidateDirectory, 'candidate-auto-consumer.ts');
+  assert.notEqual(baselineAuto.status, 0, 'Expected 1.0.0 to reject the new automatic result types');
+  assert.match(`${baselineAuto.stdout}${baselineAuto.stderr}`, /ambiguous-morse|reason/u);
+  assert.equal(candidateAuto.status, 0, candidateAuto.stderr || candidateAuto.stdout);
+
   console.log('compatibility matrix');
   console.log(`  published 1.0.0 -> current tarball (${pack.filename})`);
   console.log('  root and MP3 subpath runtime exports: no removals');
@@ -449,6 +581,7 @@ try {
   console.log('  default Node MP3 manual/auto decode (hello-mono-64.mp3): identical');
   console.log('  automatic-decode legacy statuses: decoded, ambiguous, unsupported-morse, no-signal, no-match identical');
   console.log('  error contracts: RangeError type preserved; legacy message prefixes kept; diagnostics add profile/code point');
+  console.log('  MP3 subpath TypeScript: legacy calls compile on both; Profile and new auto-result consumers fail on 1.0.0 and compile on candidate');
   console.log('  typical non-exhaustive TypeScript consumer: compiles on both');
   console.log('  exhaustive status switch: fails on current tarball (new ambiguous-morse branch)');
   console.log('  literal unsupported candidate construction: fails on current tarball (required reason)');
