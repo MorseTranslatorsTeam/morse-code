@@ -66,8 +66,7 @@ const aliases: Readonly<Record<string, string>> = Object.freeze({
   ADDITION: 'CROSS OR ADDITION',
   'CROSS/ADDITION': 'CROSS OR ADDITION',
   'WAIT SIGNAL': 'WAIT',
-  TRANSMIT: 'INVITATION TO TRANSMIT',
-  'END OF TRANSMISSION': 'END OF WORK'
+  TRANSMIT: 'INVITATION TO TRANSMIT'
 });
 
 function normalizeName(name: string): string {

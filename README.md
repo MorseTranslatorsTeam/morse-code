@@ -149,10 +149,11 @@ isValidMorse('');                // true
 
 ### `getMorseCode(character: string): string | undefined`
 
-Looks up one supported character after NFC normalization. ASCII letters and É/é are case-insensitive; unsupported characters and multi-character strings return `undefined`. The `×` alias returns the code for `X`; typographic punctuation aliases return their ASCII canonical code.
+Looks up one supported character after NFC normalization. If the NFC result is exactly one supported character, its Morse code is returned; if it remains unsupported or contains more than one character, the function returns `undefined`. ASCII letters and É/é are case-insensitive. The `×` alias returns the code for `X`; typographic punctuation aliases return their ASCII canonical code.
 
 ```js
 getMorseCode('a'); // .-
+getMorseCode('e\u0301'); // ..-.. (NFC composes it to é)
 getMorseCode('×'); // -..-
 getMorseCode('!'); // undefined
 ```
@@ -173,7 +174,7 @@ Returns independent copies of the ITU-R M.1677-1 operational signals: Understood
 
 ### `getOperationalSignal(name: string): MorseOperationalSignal | undefined`
 
-Looks up an operational signal by case-insensitive name. Aliases such as `cross`, `addition`, `wait signal`, and `end of transmission` are accepted. Returns `undefined` for an unknown name.
+Looks up an operational signal by case-insensitive name. Aliases such as `cross`, `addition`, and `wait signal` are accepted. `end of transmission` is not an alias for End of work: ITU transmission rules describe it as Cross followed by Invitation to transmit. Returns `undefined` for an unknown name.
 
 ### `encodeOperationalSignal(name: string): string`
 
@@ -185,11 +186,11 @@ Returns independent copies of the verified run-together amateur-radio prosigns `
 
 ### `getProsign(name: string): MorseProsign | undefined`
 
-Looks up a run-together prosign by case-insensitive name. `KN` and `BK` are deliberately absent because IARU guidance sends their component letters with an inter-character space.
+Looks up a run-together prosign by case-insensitive name. `KN` and `BK` are deliberately absent. IARU fourth-edition guidance (2026) notes that both may be heard run together, while also stating that `KN` is not standardized by regulators and `BK` is standardized only as a two-letter abbreviation, not as a formal prosign.
 
 ### `encodeProsign(name: string): string`
 
-Returns the run-together code for a supported prosign or throws `RangeError`. Use `encode('KN')` for the spaced letter sequence `-.- -.`; do not interpret the run-together collision `-.--.` as `KN`.
+Returns the run-together code for a supported prosign or throws `RangeError`. Use `encode('KN')` for the spaced letter sequence `-.- -.`. The run-together K+N token is `-.--.`, which collides with `(`; it is not the ITU Starting signal `-.-.-`.
 
 ### `normalizeText(input: string): string`
 
@@ -463,6 +464,7 @@ npm ci                       # Install the locked development dependencies
 npm test                     # Run the Vitest suite
 npm run build                # Build JavaScript and TypeScript declarations
 npm run typecheck:examples   # Type-check example code without emitting files
+npm run verify:package       # Build, pack, install, and test a clean consumer
 ```
 
 `npm pack` runs the build first via the `prepack` script. This does not publish the package.

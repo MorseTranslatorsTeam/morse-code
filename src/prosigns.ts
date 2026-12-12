@@ -15,7 +15,7 @@ const prosigns: readonly MorseProsign[] = Object.freeze([
     name: 'AR',
     code: '.-.-.',
     meaning: 'End of message or transmission.',
-    source: 'IARU Region 1 Ethics and Operating Procedures, II.9.3',
+    source: 'IARU Region 1 Ethics and Operating Procedures, 4th ed., 13.2.1',
     sharedWith: 'ITU Cross or addition'
   },
   {
@@ -36,14 +36,14 @@ const prosigns: readonly MorseProsign[] = Object.freeze([
     name: 'SK',
     code: '...-.-',
     meaning: 'End of contact or end of work.',
-    source: 'IARU Region 1 Ethics and Operating Procedures, II.9.3 and II.9.6; ARRL ARES Field Resources Manual, p. 63',
+    source: 'IARU Region 1 Ethics and Operating Procedures, 4th ed., 13.7; ARRL ARES Field Resources Manual, p. 63',
     sharedWith: 'ITU End of work'
   },
   {
     name: 'HH',
     code: '........',
-    meaning: 'Error in sending; continue with the last correctly sent word.',
-    source: 'ARRL ARES Field Resources Manual, p. 63; IARU Region 1 Ethics and Operating Procedures, II.9.20',
+    meaning: 'Error in sending; repeat the word where the error occurred, then continue.',
+    source: 'IARU Region 1 Ethics and Operating Procedures, 3rd ed., II.9.20; ARRL ARES Field Resources Manual, p. 63',
     sharedWith: 'ITU Error'
   }
 ]);

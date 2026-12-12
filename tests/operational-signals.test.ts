@@ -43,7 +43,9 @@ describe('ITU operational signals', () => {
 
   it('returns undefined or RangeError for unknown names', () => {
     expect(getOperationalSignal('not a signal')).toBeUndefined();
+    expect(getOperationalSignal('end of transmission')).toBeUndefined();
     expect(() => encodeOperationalSignal('not a signal')).toThrow(RangeError);
+    expect(() => encodeOperationalSignal('end of transmission')).toThrow(RangeError);
   });
 
   it('keeps ordinary decoding context-free for collisions', () => {

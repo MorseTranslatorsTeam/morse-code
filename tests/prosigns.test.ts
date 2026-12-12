@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   decode,
   encode,
+  encodeOperationalSignal,
   encodeProsign,
   getMorseCode,
   getProsign,
   getProsigns
 } from '../src/index.js';
 
-// IARU Region 1 operating guidance, II.9.3 and II.9.14; ARRL ARES manual, p. 63.
+// IARU EOP 4th ed. (2026), 13.2.1 and 13.7; 3rd ed. II.9.9, II.9.14, II.9.20; ARRL ARES manual, p. 63.
 const expected: Record<string, string> = {
   AR: '.-.-.',
   AS: '.-...',
@@ -46,13 +47,29 @@ describe('amateur-radio prosigns', () => {
     expect(() => decode('........')).toThrow(RangeError);
   });
 
-  it('keeps KN and BK as spaced letter sequences', () => {
+  it('describes HH as repeating the word containing the error', () => {
+    expect(getProsign('HH')?.meaning).toBe(
+      'Error in sending; repeat the word where the error occurred, then continue.'
+    );
+  });
+
+  it('keeps KN and BK out of the run-together prosign API', () => {
     expect(getProsign('KN')).toBeUndefined();
     expect(getProsign('BK')).toBeUndefined();
     expect(() => encodeProsign('KN')).toThrow(RangeError);
     expect(encode('KN')).toBe('-.- -.');
     expect(decode(encode('KN'))).toBe('KN');
     expect(decode('-.--.')).toBe('(');
+  });
+
+  it('derives the KN run-together token and records its actual collision', () => {
+    // K (-.-) + N (-.) = -.--., which collides with "(".
+    // The ITU Starting signal (-.-.-) is a different token.
+    const runTogetherKn = `${getMorseCode('K')}${getMorseCode('N')}`;
+    expect(runTogetherKn).toBe('-.--.');
+    expect(getMorseCode('(')).toBe(runTogetherKn);
+    expect(encodeOperationalSignal('Starting signal')).toBe('-.-.-');
+    expect(runTogetherKn).not.toBe(encodeOperationalSignal('Starting signal'));
   });
 
   it('rejects unknown prosigns with RangeError', () => {

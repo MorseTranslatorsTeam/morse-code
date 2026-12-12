@@ -13,8 +13,13 @@ architecture.
 - Unicode Standard Annex #15, *Unicode Normalization Forms*:
   <https://www.unicode.org/reports/tr15/>
 - IARU Region 1, *Ethics and Operating Procedures for the Radio Amateur*,
-  Edition 3 (2010, amended 2021), sections II.9.3, II.9.6, II.9.9, II.9.14,
-  and II.9.20.
+  Fourth Edition v4.2.0 (June 2026), sections 10.3, 13.2.1, 13.3 (including
+  footnote 55), and 13.7. This edition replaces the third edition:
+  <https://www.iaru-r1.org/on-the-air/eop/>
+- IARU Region 1, *Ethics and Operating Procedures for the Radio Amateur*,
+  Third Edition (2010, amended 2021), sections II.9.3, II.9.6, II.9.9,
+  II.9.14, and II.9.20. The third edition is retained only for conventions that
+  the fourth edition does not restate, including HH and AS details.
 - ARRL, *ARES Field Resources Manual*, "Abbreviations, Prosigns, Prowords",
   page 63.
 
@@ -100,28 +105,61 @@ Functions:
 - `getOperationalSignal(name)` performs a case-insensitive name lookup.
 - `encodeOperationalSignal(name)` returns the code or throws `RangeError`.
 
+`End of transmission` is not an alias for End of work. ITU-R M.1677-1, Part II,
+section 6, specifies end of transmission as the Cross signal (`.-.-.`) followed
+by the Invitation to transmit signal K (`-.-`). End of work remains the separate
+`...-.-` signal in section 7.
+
 ## Amateur-radio prosigns
 
-IARU guidance defines a prosign as characters sent without the inter-character
-space. The supported run-together prosigns are:
+IARU fourth-edition guidance (v4.2.0, June 2026) continues to use run-together
+prosigns such as `<AR>` and `<SK>`. The supported run-together prosigns are:
 
-| Name | Code | Meaning | Collision or shared token |
-| --- | --- | --- | --- |
-| AR | `.-.-.` | End of message or transmission | ITU Cross or addition; `+` |
-| AS | `.-...` | Stand by; wait | ITU Wait |
-| BT | `-...-` | Separation between message parts | ITU double hyphen; `=` |
-| SK | `...-.-` | End of contact or work | ITU End of work |
-| HH | `........` | Error in sending; continue | ITU Error |
+| Name | Code | Meaning | Current source | Historical or supplementary source | Collision or shared token |
+| --- | --- | --- | --- | --- | --- |
+| AR | `.-.-.` | End of message or transmission | IARU EOP 4th ed., 13.2.1 | IARU EOP 3rd ed., II.9.3 | ITU Cross or addition; `+` |
+| AS | `.-...` | Stand by; wait | Not restated in 4th ed. | IARU EOP 3rd ed., II.9.3 and II.9.9; ARRL ARES manual, p. 63 | ITU Wait |
+| BT | `-...-` | Separation between message parts | Not restated in 4th ed. | IARU EOP 3rd ed., II.9.14; ITU double hyphen | `=` |
+| SK | `...-.-` | End of contact or work | IARU EOP 4th ed., 13.7 | IARU EOP 3rd ed., II.9.3 and II.9.6 | ITU End of work |
+| HH | `........` | Error in sending; repeat the word where the error occurred, then continue | Not restated in 4th ed. | IARU EOP 3rd ed., II.9.20; ARRL ARES manual, p. 63 | ITU Error |
 
-`KN` and `BK` are deliberately not included as run-together prosigns. IARU
-guidance states that their component letters are sent with an inter-character
-space. `encode('KN')` therefore returns `-.- -.`, while the run-together token
-`-.--.` remains the ordinary left-parenthesis character. This avoids silently
-changing the meaning of existing Morse decoding.
+The fourth edition does not restate every detail of AS, BT, and HH. Where the
+fourth edition is silent, the third edition is retained as a supplementary
+source rather than presented as current coverage.
 
-`CL` is identified as a prosign by IARU operating guidance, but the reviewed
-table does not provide a normative code. It is deferred until its exact code
-and usage variants are verified.
+### KN and BK
+
+The fourth edition describes `KN` as usable with or without angle brackets.
+It can be sent as the two letters K and N with the normal inter-character
+space, while many operators also treat it as the run-together `<KN>` prosign.
+Footnote 55 states that:
+
+- `BK` has been standardized as an abbreviation consisting of two letters, but
+  not as the run-together prosign `<BK>`;
+- `KN` has not been standardized at all by regulators;
+- ITU-R M.1172 still lists maritime BK and K usage, but not KN;
+- the IARU guide prefers long-term standardized usage where possible and common
+  on-air practice where no agreement exists.
+
+These are usage observations, not a mandate to treat KN or BK as formally
+standardized prosigns. Neither is added to the default prosign API.
+
+The concatenated K+N token is `-.--.` (K `-.-` plus N `-.`), which collides with
+the ordinary left-parenthesis character `(`. It does not collide with the ITU
+Starting signal `-.-.-`; those are different Morse sequences. A review claim
+that K+N concatenates to `-.-.-` was checked against the individual ITU codes
+and rejected.
+
+`encode('KN')` therefore remains the spaced sequence `-.- -.`, and `decode()`
+does not infer a prosign meaning from `-.--.`.
+
+### CL
+
+The third edition listed CL as a prosign. The fourth edition reclassifies it in
+Table 10-B as the operational abbreviation "Station is closing down" and uses
+`CL` after `<SK>` when closing a session. CL remains deferred from the prosign
+API because its current classification is not a run-together prosign and a
+normative run-together code is not supplied by the reviewed table.
 
 ## Unicode NFC behavior
 
@@ -231,6 +269,10 @@ research candidates only.
 - `encode()` and `decode()` retain their existing signatures and `RangeError`
   behavior.
 - New operational-signal and prosign APIs are additive.
+- End of transmission remains a composite Cross-plus-K transmission rule and is
+  not exposed as an alias for End of work.
+- CL remains outside the prosign API after its fourth-edition reclassification
+  as an operational abbreviation.
 - NFC normalization adds canonical-equivalent input support without NFKC
   compatibility folding or transliteration.
 - Percent/per-mille, quotes-around-text, prime signs, compact figure/letter
