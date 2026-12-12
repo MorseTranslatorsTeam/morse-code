@@ -30,6 +30,16 @@ describe('optional MP3 adapter', () => {
     const bytes=read('short-e.mp3');expect((await decodeMp3Morse(bytes,{wpm:15})).text).toBe('E');
     expect((await decodeMp3Auto(bytes)).status).toBe('ambiguous');
   });
+  it('passes the Spanish profile through manual and automatic MP3 decoding', async () => {
+    const bytes = read('spanish-enye-128.mp3');
+    expect((await decodeMp3Morse(bytes, { wpm: 20, profile: 'spanish' })).text).toBe('Ñ');
+    const automatic = await decodeMp3Auto(bytes, { profile: 'spanish', minWpm: 19, maxWpm: 21 });
+    expect(automatic.status).toBe('decoded');
+    if (automatic.status === 'decoded') expect(automatic.text).toBe('Ñ');
+    await expect(decodeMp3Morse(bytes, { wpm: 20 })).rejects.toThrow(
+      /Invalid Morse code: "--.--" for profile "international"/
+    );
+  });
   it('handles longer silent MP3 as no-signal', async () => {
     const b=read('silence-30s.mp3'),audio=await decodeMp3(b);
     expect(audio.frameCount/audio.sampleRate).toBeCloseTo(30, 1);

@@ -440,7 +440,7 @@ else if (result.status === 'ambiguous') console.log(result.candidates);
 else console.log(result.status);
 ```
 
-The Node.js example supports both `node examples/node-decode-wav.mjs input.wav 20` (manual) and `node examples/node-decode-wav.mjs input.wav auto` (automatic). Automatic mode optionally accepts minimum WPM, maximum WPM, window duration, threshold ratio, and tolerance in that order. Exit code 0 means decoded (or successful manual decoding), 2 means a valid automatic result needing attention (`ambiguous`, `no-signal`, `no-match`, or `unsupported-morse`), and 1 means invalid usage or an error. The browser example defaults to automatic mode and lets you retry an ambiguous candidate manually.
+The Node.js example supports both `node examples/node-decode-wav.mjs input.wav 20` (manual) and `node examples/node-decode-wav.mjs input.wav auto` (automatic). Automatic mode optionally accepts minimum WPM, maximum WPM, window duration, threshold ratio, tolerance, and profile in that order. Exit code 0 means decoded (or successful manual decoding), 2 means a valid automatic result needing attention (`ambiguous`, `ambiguous-morse`, `no-signal`, `no-match`, or `unsupported-morse`), and 1 means invalid usage or an error. The browser example defaults to automatic mode and lets you retry an ambiguous candidate manually.
 
 Automatic decoding is intended for clean, standard-timing signals and may remain ambiguous. Speed ambiguity (`ambiguous`) and character ambiguity (`ambiguous-morse`) are separate states; neither is resolved by guessing. It does not detect frequency, filter noise, support MP3 or Farnsworth timing, or establish that a signal is Morse.
 
