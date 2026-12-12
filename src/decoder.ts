@@ -1,4 +1,4 @@
-import { getCharacter } from './alphabet.js';
+import { getCodeCandidates, resolveProfile, type MorseProfileOptions } from './profiles.js';
 import { normalizeMorse } from './normalize.js';
 
 /**
@@ -8,14 +8,23 @@ import { normalizeMorse } from './normalize.js';
  * dot and dash symbols are accepted. Malformed separators and unsupported
  * codes cause a RangeError.
  */
-export function decode(morse: string): string {
+export function decode(morse: string, options: MorseProfileOptions = {}): string {
+  const profile = resolveProfile(options.profile);
   const normalized = normalizeMorse(morse);
   if (!normalized) return '';
   const words = normalized.split(' / ');
   if (words.some(word => !word)) throw new RangeError('Malformed Morse word separator');
   return words.map(word => word.split(' ').map(code => {
-    const character = getCharacter(code);
-    if (character === undefined) throw new RangeError(`Invalid Morse code: ${JSON.stringify(code)}`);
-    return character;
+    const candidates = getCodeCandidates(profile, code);
+    if (candidates.length === 0) {
+      throw new RangeError(`Invalid Morse code: ${JSON.stringify(code)} for profile "${profile.id}"`);
+    }
+    if (candidates.length > 1) {
+      throw new RangeError(
+        `Ambiguous Morse code: ${JSON.stringify(code)} for profile "${profile.id}"; ` +
+        `candidates: ${candidates.join(', ')}`
+      );
+    }
+    return candidates[0]!;
   }).join('')).join(' ');
 }

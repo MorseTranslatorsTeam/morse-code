@@ -9,9 +9,10 @@ The character mappings follow [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1
 ## Features
 
 - Encode text into Morse code and decode Morse code into uppercase text.
-- Support letters, digits, É, and common punctuation.
+- Support the ITU character set, extended punctuation, and opt-in Latin profile extensions.
 - Normalize NFC-equivalent text, whitespace, and common alternative dot and dash symbols.
 - Validate Morse syntax and look up character mappings.
+- Select immutable text profiles without changing the default international behavior.
 - Query and encode ITU operational signals and verified amateur-radio prosigns without changing ordinary decoding.
 - Generate tone and silence timing segments from text at a configurable speed, including explicitly configured Farnsworth spacing.
 - Generate mono, 16-bit PCM WAV audio without runtime dependencies.
@@ -35,9 +36,20 @@ The character mappings follow [ITU-R M.1677-1](https://www.itu.int/rec/R-REC-M.1
 - Typographic aliases: `’` is accepted for `'`; `–` and `−` are accepted for `-`; `“` and `”` are accepted for `"`. Decoded output uses the canonical ASCII characters.
 - Multiplication sign: `×` is an input alias for `X`, so both encode as `-..-`. Decoding that code returns `X`; the original `×` cannot be recovered. The alias is not a separate entry in the canonical alphabet.
 
-Text is normalized to Unicode NFC before encoding, so `Café` and `Cafe\u0301` encode identically. Other accented letters, emoji, and non-Latin scripts remain unsupported and throw `RangeError`.
+Text is normalized to Unicode NFC before encoding, so `Café` and `Cafe\u0301` encode identically. The default `international` profile is exactly the ITU character set above. Other accents, emoji, and non-Latin scripts remain unsupported there and throw `RangeError`.
 
-See [the Phase 6.1 standards audit](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-1-standards.md) for the ITU character review, operational-signal and prosign collision analysis, and the multilingual profile design.
+Opt-in profiles are available through the optional `profile` option:
+
+| Profile id | Additional characters | Evidence and scope |
+| --- | --- | --- |
+| `international` | None; default | ITU-R M.1677-1 |
+| `extended-punctuation` | `! ; & _ $` | Non-ITU punctuation with common usage |
+| `spanish` | `Á Ñ Ü` | Historical ITU 1949 §262 extensions |
+| `german` | `Ä Ö Ü` | Historical ITU 1949 §262 extensions |
+| `french` | `À Ç È` | Community-documented accents; limited secondary evidence |
+| `portuguese` | `À Ç Ü` | Community-documented accents; limited secondary evidence |
+
+The profile system is text-only in this release. Audio APIs continue to use the default international character set and throw `RangeError` if a `profile` option is supplied rather than silently ignoring it. The `CH` digraph and German `ß` are deliberately deferred because they cannot be added without an explicit tokenization policy or stronger provenance. See [the Phase 6.2 profile report](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-2-profiles.md) for per-character sources, collision analysis, and deferred coverage. The earlier [Phase 6.1 standards audit](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-1-standards.md) remains the reference for the ITU baseline and prosign design.
 
 ## Try Morse Code Online
 
@@ -117,56 +129,77 @@ decode('··· / −−− / •••');         // S O S
 
 All functions and public types are exported from the public entry point.
 
-### `encode(text: string): string`
+### `encode(text: string, options?: MorseProfileOptions): string`
 
-Converts supported text to Morse. Text is normalized to NFC first. Throws `RangeError` on the first unsupported character; the message includes the normalized character, its Unicode code point, and its zero-based UTF-16 offset in the normalized text.
+Converts supported text to Morse. Text is normalized to NFC first. The optional `profile` selects an opt-in character set. Throws `RangeError` on the first unsupported character; the message includes the normalized character, its Unicode code point, its zero-based UTF-16 offset in the normalized text, and the active profile.
 
 ```js
 encode('SOS'); // ... --- ...
 encode('é');   // ..-..
 encode('×');   // -..-
+encode('Mañana', { profile: 'spanish' }); // -- .- --.-- .- -. .-
+encode('grün', { profile: 'german' });    // --. .-. ..-- -.
 ```
 
-### `decode(morse: string): string`
+### `decode(morse: string, options?: MorseProfileOptions): string`
 
-Converts space-separated Morse character codes to uppercase text. Accepts the alternative symbols described above. Throws `RangeError` for malformed word separators, unknown codes, or invalid characters. It never guesses an operational-signal or prosign meaning.
+Converts space-separated Morse character codes to uppercase text. Accepts the alternative symbols described above. The optional `profile` selects an opt-in character set. Throws `RangeError` for malformed word separators, unknown codes, invalid characters, or a genuinely ambiguous code. It never guesses an operational-signal or prosign meaning.
 
 ```js
 decode('.... .. / .----'); // HI 1
 decode('..-..');           // É
 decode('-..-');            // X
+decode('--.--', { profile: 'spanish' }); // Ñ
 ```
 
-### `isValidMorse(input: string): boolean`
+### `isValidMorse(input: string, options?: MorseProfileOptions): boolean`
 
-Checks whether the normalized input can be decoded, including its word separators and character codes. Empty or whitespace-only input is valid.
+Checks whether the normalized input can be decoded under the selected profile, including its word separators and character codes. Ambiguous codes are invalid for the ordinary `decode()` contract. Empty or whitespace-only input is valid.
 
 ```js
 isValidMorse('... / --- / ...'); // true
+isValidMorse('--.--', { profile: 'spanish' }); // true
+isValidMorse('--.--');           // false
 isValidMorse('........');        // false
 isValidMorse('');                // true
 ```
 
-### `getMorseCode(character: string): string | undefined`
+### `getMorseCode(character: string, options?: MorseProfileOptions): string | undefined`
 
-Looks up one supported character after NFC normalization. If the NFC result is exactly one supported character, its Morse code is returned; if it remains unsupported or contains more than one character, the function returns `undefined`. ASCII letters and É/é are case-insensitive. The `×` alias returns the code for `X`; typographic punctuation aliases return their ASCII canonical code.
+Looks up one supported character in the selected profile after NFC normalization. If the NFC result is exactly one supported character, its Morse code is returned; if it remains unsupported or contains more than one character, the function returns `undefined`. ASCII letters and profile-specific accented letters are case-insensitive through explicit aliases. The `×` alias returns the code for `X`; typographic punctuation aliases return their ASCII canonical code.
 
 ```js
 getMorseCode('a'); // .-
 getMorseCode('e\u0301'); // ..-.. (NFC composes it to é)
+getMorseCode('a\u0301', { profile: 'spanish' }); // .--.-
+getMorseCode('A\u0300', { profile: 'french' });  // .--.-
 getMorseCode('×'); // -..-
 getMorseCode('!'); // undefined
+getMorseCode('!', { profile: 'extended-punctuation' }); // -.-.--
 ```
 
-### `getAlphabet(): MorseAlphabet`
+### `getAlphabet(options?: MorseProfileOptions): MorseAlphabet`
 
-Returns an independent, mutable copy of the canonical character-to-code mapping. Its prototype is `null`, so use `Object.hasOwn(alphabet, key)` to check for an entry. Changing the copy does not affect the toolkit. The exported `MorseAlphabet` type represents values as `string | undefined` for arbitrary keys.
+Returns an independent, mutable copy of the selected profile's canonical character-to-code mapping. Its prototype is `null`, so use `Object.hasOwn(alphabet, key)` to check for an entry. Changing the copy does not affect the toolkit. The exported `MorseAlphabet` type represents values as `string | undefined` for arbitrary keys.
 
 ```js
 const alphabet = getAlphabet();
 alphabet.A;                     // .-
 Object.hasOwn(alphabet, '×');   // false: × is an input alias
+getAlphabet({ profile: 'spanish' }).Ñ; // --.--
 ```
+
+### `listProfiles(): MorseProfile[]`
+
+Returns independent copies of the built-in profile descriptors. Each descriptor includes its stable `id`, display name, normalization and case policy, canonical alphabet, aliases, ambiguous reverse codes, and source metadata.
+
+### `getProfile(id: string): MorseProfile | undefined`
+
+Returns an independent copy of one profile descriptor. Profile ids are matched case-insensitively; an unknown id returns `undefined`. Encoding, decoding, lookup, and validation functions throw `RangeError` for an unknown `profile` option rather than falling back to another profile.
+
+### `decodeCandidates(morse: string, options?: MorseProfileOptions): MorseDecodeCandidate[]`
+
+Returns token-level candidate characters for each Morse code without expanding whole-message combinations. Each entry contains `wordIndex`, `code`, and `characters`. Unknown codes and malformed separators throw `RangeError`. Ordinary `decode()` still requires exactly one candidate per token.
 
 ### `getOperationalSignals(): MorseOperationalSignal[]`
 

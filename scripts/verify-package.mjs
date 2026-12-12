@@ -31,6 +31,8 @@ try {
     'dist/index.js',
     'dist/index.d.ts',
     'dist/alphabet.js',
+    'dist/profiles.js',
+    'dist/profiles.d.ts',
     'dist/operational-signals.js',
     'dist/operational-signals.d.ts',
     'dist/prosigns.js',
@@ -61,12 +63,16 @@ try {
     `import assert from 'node:assert/strict';
 import {
   decode,
+  decodeCandidates,
   encode,
   encodeOperationalSignal,
   encodeProsign,
+  getAlphabet,
   getMorseCode,
   getOperationalSignal,
+  getProfile,
   getProsign,
+  listProfiles,
   normalizeText
 } from 'morsetranslators';
 
@@ -84,6 +90,14 @@ assert.equal(
 );
 assert.equal(getMorseCode('e\\u0301'), '..-..');
 assert.throws(() => encode('A😀B'), error => error instanceof RangeError && /U\\+1F600/.test(error.message));
+assert.equal(getProfile('spanish').alphabet.Ñ, '--.--');
+assert.equal(listProfiles().length, 6);
+assert.equal(getAlphabet({ profile: 'spanish' }).Ñ, '--.--');
+assert.equal(getMorseCode('ñ', { profile: 'spanish' }), '--.--');
+assert.equal(encode('Mañana', { profile: 'spanish' }), '-- .- --.-- .- -. .-');
+assert.equal(decode('--.--', { profile: 'spanish' }), 'Ñ');
+assert.equal(encode('&', { profile: 'extended-punctuation' }), '.-...');
+assert.deepEqual(decodeCandidates('--.--', { profile: 'spanish' })[0].characters, ['Ñ']);
 console.log('consumer runtime checks passed');
 `
   );
@@ -94,12 +108,21 @@ console.log('consumer runtime checks passed');
     join(consumerDirectory, 'consumer.ts'),
     `import {
   decode,
+  decodeCandidates,
   encode,
   encodeOperationalSignal,
   encodeProsign,
+  getAlphabet,
+  getMorseCode,
   getOperationalSignal,
+  getProfile,
   getProsign,
+  listProfiles,
+  type MorseDecodeCandidate,
   type MorseOperationalSignal,
+  type MorseProfile,
+  type MorseProfileId,
+  type MorseProfileOptions,
   type MorseProsign
 } from 'morsetranslators';
 
@@ -108,7 +131,14 @@ const text: string = decode(encode('Hello'));
 const prosignCode: string = encodeProsign('SK');
 const signal: MorseOperationalSignal | undefined = getOperationalSignal('Error');
 const prosign: MorseProsign | undefined = getProsign('AR');
-console.log(code, text, prosignCode, signal?.code, prosign?.code);
+const profileId: MorseProfileId = 'spanish';
+const profileOptions: MorseProfileOptions = { profile: profileId };
+const profile: MorseProfile | undefined = getProfile(profileId);
+const profiles: MorseProfile[] = listProfiles();
+const alphabet: string | undefined = getAlphabet(profileOptions).Ñ;
+const characterCode: string | undefined = getMorseCode('ñ', profileOptions);
+const candidates: MorseDecodeCandidate[] = decodeCandidates('--.--', profileOptions);
+console.log(code, text, prosignCode, signal?.code, prosign?.code, profile?.id, profiles.length, alphabet, characterCode, candidates[0]?.characters);
 `
   );
   execFileSync(

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add opt-in text profiles for extended punctuation and verified Spanish,
+  German, French, and Portuguese character extensions.
+- Add `listProfiles()`, `getProfile()`, and token-level `decodeCandidates()`
+  while preserving all default international APIs.
+- Reject text-profile options on audio APIs explicitly; audio remains
+  international-only in this release.
+- Add a Phase 6.2 provenance, collision, and audio-boundary report.
 - Add NFC normalization for canonical-equivalent text and character lookup.
 - Add ITU operational-signal and verified amateur-radio prosign APIs without changing ordinary decoding.
 - Add Unicode code point and UTF-16 offset details to unsupported-character errors.

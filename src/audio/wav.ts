@@ -1,5 +1,6 @@
 import { createMorseTiming } from './timing.js';
 import { renderTone } from './waveform.js';
+import { rejectTextProfileOption } from './profile-boundary.js';
 import type { MorseWavOptions } from './types.js';
 
 const HEADER_BYTES = 44;
@@ -11,6 +12,7 @@ const MAX_SAMPLES = Math.floor((0xffffffff - 36) / 2);
  * unrepresentable durations and segments too short to render throw RangeError.
  */
 export function generateWav(text: string, options: MorseWavOptions = {}): Uint8Array {
+  rejectTextProfileOption(options);
   const { frequency = 600, volume = 0.5, sampleRate = 44100 } = options;
   if (!Number.isInteger(sampleRate) || sampleRate <= 0 || sampleRate > Math.floor(0xffffffff / 2)) {
     throw new RangeError('Sample rate must be a positive integer representable in a PCM WAV header');

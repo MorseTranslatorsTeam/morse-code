@@ -1,4 +1,4 @@
-import { getMorseCode } from './alphabet.js';
+import { lookupMorseCode, resolveProfile, type MorseProfileOptions } from './profiles.js';
 import { normalizeText } from './normalize.js';
 
 function codePointLabel(character: string): string {
@@ -10,7 +10,8 @@ function codePointLabel(character: string): string {
  * characters cause a RangeError whose offset counts UTF-16 code units in the
  * normalized text.
  */
-export function encode(text: string): string {
+export function encode(text: string, options: MorseProfileOptions = {}): string {
+  const profile = resolveProfile(options.profile);
   const normalized = normalizeText(text);
   if (!normalized) return '';
   const words: string[] = [];
@@ -23,11 +24,11 @@ export function encode(text: string): string {
       offset += character.length;
       continue;
     }
-    const code = getMorseCode(character);
+    const code = lookupMorseCode(profile, character);
     if (code === undefined) {
       throw new RangeError(
         `Unsupported character ${JSON.stringify(character)} (${codePointLabel(character)}) ` +
-        `at UTF-16 offset ${offset} in normalized text for profile "international"`
+        `at UTF-16 offset ${offset} in normalized text for profile "${profile.id}"`
       );
     }
     word.push(code);
