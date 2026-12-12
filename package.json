@@ -36,6 +36,8 @@
     "test": "vitest run",
     "typecheck:examples": "tsc -p tsconfig.examples.json",
     "verify:package": "npm run build && node scripts/verify-package.mjs",
+    "verify:compatibility": "npm run build && node scripts/verify-compatibility.mjs",
+    "browser:smoke": "npm run build && node scripts/browser-smoke.mjs",
     "prepack": "npm run build"
   },
   "engines": {
