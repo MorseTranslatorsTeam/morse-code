@@ -11,20 +11,20 @@ require a separate explicit maintainer decision.
 
 ## 1. Prerequisites
 
-- [ ] `main` contains the reviewed release-candidate and boundary-documentation commits.
-- [ ] Post-merge CI for the target release commit is green.
-- [ ] The working tree is clean apart from intentionally ignored local files.
-- [ ] `review-draft/` remains untracked and is not part of the commit or tarball.
+- [x] `main` contains the reviewed release-candidate and boundary-documentation commits (`2ce208697a2fc494a88661151e415540029d2d25`; see [phase-6-9-release-candidate-verification.md](phase-6-9-release-candidate-verification.md)).
+- [x] Post-merge CI for the target release commit is green (GitHub Actions run `#49060662350`).
+- [x] The working tree is clean apart from intentionally ignored local files (verified in Phase 6.9).
+- [x] `review-draft/` remains untracked and is not part of the commit or tarball (verified via `git status` and real `npm pack` in Phase 6.9).
 - [ ] The maintainer has recorded an explicit target distribution boundary and internal release decision for this release (see Section 3).
 
 ## 2. Version and metadata
 
-- [ ] `package.json` and the root `package-lock.json` entry both report `2.0.0`.
-- [ ] No unintended runtime dependency or optional peer range changes were introduced.
-- [ ] `CHANGELOG.md` has a dated `2.0.0` section.
-- [ ] `README.md` links the migration guide, Phase 6.5 evidence, Phase 6.6 audit, Phase 6.7 internal review, and clearly states the Model A / B1 / B2 / C / D distribution boundaries.
-- [ ] `THIRD_PARTY_NOTICES.md` matches the Phase 6.7 mixed-license, missing MIT text, and `simple-yenc` CRC32 provenance evidence.
-- [ ] `docs/migration-2.0.md` is current with the public declarations.
+- [x] `package.json` and the root `package-lock.json` entry both report `2.0.0` (verified in Phase 6.9).
+- [x] No unintended runtime dependency or optional peer range changes were introduced (`dependencies: null`, optional peer `mpg123-decoder@^1.0.3`; verified in Phase 6.9).
+- [x] `CHANGELOG.md` has a dated `2.0.0` section.
+- [x] `README.md` links the migration guide, Phase 6.5 evidence, Phase 6.6 audit, Phase 6.7 internal review, and clearly states the Model A / B1 / B2 / C / D distribution boundaries (merged in PR #16).
+- [x] `THIRD_PARTY_NOTICES.md` matches the Phase 6.7 mixed-license, missing MIT text, and `simple-yenc` CRC32 provenance evidence (merged in PR #16).
+- [x] `docs/migration-2.0.md` is current with the public declarations (verified alongside `verify:compatibility` in Phase 6.9).
 
 ## 3. Licensing and distribution-boundary gate (blocking)
 
@@ -39,10 +39,10 @@ Evaluate release readiness **against the exact artifact and distribution model a
 
 ### 3.2 Model A & Model B1 checks (required for core npm tarball release)
 
-- [ ] **Model A artifact boundary verified**: `npm pack` and `npm run verify:package` confirm the candidate `morsetranslators-2.0.0.tgz` tarball contains **no** `mpg123-decoder`, **no** `@wasm-audio-decoders/common`, **no** `simple-yenc`, and **no** `.wasm` files.
-- [ ] **Optional peer behavior verified**: `package.json` keeps `mpg123-decoder` in `peerDependencies` with `peerDependenciesMeta.mpg123-decoder.optional: true`, and `npm install morsetranslators` does not automatically install `mpg123-decoder`.
-- [ ] **Model B1 scope accurately documented**: `README.md` clearly narrows Model B1 to local or server-side Node.js execution where the decoder is never transmitted to users, and classifies private-server web apps sending JS/WASM to browsers under Model C.
-- [ ] **Non-coverage of Models B2 / C / D documented**: `README.md` and `THIRD_PARTY_NOTICES.md` clearly state that this core npm release does not provide a turnkey compliance package or legal clearance for Models B2, C, or D.
+- [x] **Model A artifact boundary verified**: `npm pack` and `npm run verify:package` confirm the candidate `morsetranslators-2.0.0.tgz` tarball (`81` files, `76,107` bytes, SHA-256 `c986b9a1b02adb9d6a54a92735634f78d3bc1a301151e9bc1db364937c4f14cc`) contains **no** `mpg123-decoder`, **no** `@wasm-audio-decoders/common`, **no** `simple-yenc`, and **no** `.wasm` files (see [phase-6-9-release-candidate-verification.md](phase-6-9-release-candidate-verification.md)).
+- [x] **Optional peer behavior verified**: `package.json` keeps `mpg123-decoder` in `peerDependencies` with `peerDependenciesMeta.mpg123-decoder.optional: true`, and isolated consumer testing confirmed `npm install morsetranslators-2.0.0.tgz` does not automatically install `mpg123-decoder` (see Phase 6.9 Section 4.1).
+- [x] **Model B1 scope accurately documented**: `README.md` clearly narrows Model B1 to local or server-side Node.js execution where the decoder is never transmitted to users, and classifies private-server web apps sending JS/WASM to browsers under Model C (merged in PR #16).
+- [x] **Non-coverage of Models B2 / C / D documented**: `README.md` and `THIRD_PARTY_NOTICES.md` clearly state that this core npm release does not provide a turnkey compliance package or legal clearance for Models B2, C, or D (merged in PR #16).
 - [ ] **Explicit maintainer decision recorded**: Maintainer explicitly accepts the internal risk assessment for publishing **Model A** (core npm package) under the documented boundary.
 
 ### 3.3 Models B2, C, and D — NOT pre-cleared by core npm release
@@ -70,17 +70,17 @@ npm run verify:compatibility
 git diff --check
 ```
 
-- [ ] All commands pass on the exact commit to be released.
-- [ ] `verify:package` installs the real tarball with and without the optional MP3
-      peer and passes the root and MP3 subpath checks.
-- [ ] `verify:compatibility` compares the candidate with published `1.0.0` and the
-      expected TypeScript source differences are the only breaks reported.
-- [ ] Actual `npm pack` inspection confirms the tarball contains `dist`, declarations,
+- [x] All commands pass on the exact commit to be released (`2ce208697a2fc494a88661151e415540029d2d25`; 20 test files / 676 tests passed; real `Chrome/159.0.8154.58` `browser:smoke` passed; see [phase-6-9-release-candidate-verification.md](phase-6-9-release-candidate-verification.md)).
+- [x] `verify:package` installs the real tarball with and without the optional MP3
+      peer and passes the root and MP3 subpath checks (also independently confirmed in isolated consumers in Phase 6.9 Section 4).
+- [x] `verify:compatibility` compares the candidate with published `1.0.0` and the
+      expected TypeScript source differences are the only breaks reported (Phase 6.9 Section 2.1).
+- [x] Actual `npm pack` inspection confirms the tarball contains `dist`, declarations,
       `README.md`, `LICENSE`, `CHANGELOG.md`, `THIRD_PARTY_NOTICES.md`,
       `third-party/mpg123-COPYING.txt`, the migration guide, the licensing evidence,
-      and the Phase 6.6 audit report.
-- [ ] The tarball contains no `src/`, `tests/`, `examples/`, `scripts/`,
-      `review-draft/`, temporary artifacts, `mpg123-decoder` files, or `.wasm` files.
+      and the Phase 6.6 audit report (`morsetranslators-2.0.0.tgz`, 81 files, 76,107 bytes, SHA-256 `c986b9a1b02adb9d6a54a92735634f78d3bc1a301151e9bc1db364937c4f14cc`).
+- [x] The tarball contains no `src/`, `tests/`, `examples/`, `scripts/`,
+      `review-draft/`, temporary artifacts, `mpg123-decoder` files, or `.wasm` files (Phase 6.9 Section 3).
 
 Record the actual tarball filename, file count, and test count in the release PR.
 
