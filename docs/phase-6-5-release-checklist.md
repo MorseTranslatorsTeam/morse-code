@@ -13,8 +13,8 @@ require a separate explicit maintainer decision.
 
 - [x] `main` contains the reviewed release-candidate and boundary-documentation commits (`2ce208697a2fc494a88661151e415540029d2d25`; see [phase-6-9-release-candidate-verification.md](phase-6-9-release-candidate-verification.md)).
 - [x] Post-merge CI for the target release commit is green (GitHub Actions run `#49060662350`).
-- [x] The working tree is clean apart from intentionally ignored local files (verified in Phase 6.9).
-- [x] `review-draft/` remains untracked and is not part of the commit or tarball (verified via `git status` and real `npm pack` in Phase 6.9).
+- [x] No tracked-file modifications; `review-draft/` is present as an untracked (not git-ignored) local directory (`git status --short`: `?? review-draft/`) and is excluded from commits and the packed tarball (verified in Phase 6.9).
+- [x] `review-draft/` remains untracked, untouched, and excluded from commits and the packed tarball (verified via `git status` and real `npm pack` in Phase 6.9).
 - [ ] The maintainer has recorded an explicit target distribution boundary and internal release decision for this release (see Section 3).
 
 ## 2. Version and metadata
@@ -67,6 +67,7 @@ npm run typecheck:examples
 npm run audit:mpg123-wasm
 npm run verify:package
 npm run verify:compatibility
+npm run browser:smoke
 git diff --check
 ```
 

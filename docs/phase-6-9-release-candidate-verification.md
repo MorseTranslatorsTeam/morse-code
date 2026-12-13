@@ -20,7 +20,7 @@ Verification date: `2026-12-13`
 | Operating system & arch | macOS `15.3.2` (Build `24D81`), `Darwin 24.3.0 arm64` |
 | Node.js | `v22.20.0` |
 | npm | `11.19.0` |
-| Working tree status at start | Clean (`review-draft/` untracked, untouched, and excluded from commits and tarball) |
+| Working tree status at start | No tracked-file modifications; `review-draft/` is present as an untracked, non-ignored local directory (`git status --short`: `?? review-draft/`; `git check-ignore -v review-draft/`: no match), untouched and excluded from commits and tarball |
 | `package.json` name / version | `morsetranslators` / `2.0.0` |
 | `package-lock.json` root name / version | `morsetranslators` / `2.0.0` |
 | Runtime `dependencies` | None (`null`) |
@@ -31,19 +31,19 @@ Verification date: `2026-12-13`
 
 ## 2. Full Verification Matrix
 
-All nine commands required by Issue #17 were executed sequentially from the frozen baseline (`2ce208697a2fc494a88661151e415540029d2d25`) with **zero failures** and **zero skipped checks**:
+The eight runtime, build, audit, package, compatibility, and browser commands below—as well as the `npm pack` tarball inspection (Section 3) and isolated consumer checks (Section 4)—were executed against the frozen baseline (`origin/main` @ `2ce208697a2fc494a88661151e415540029d2d25`) with **zero failures** and **zero skipped checks**. `git diff --check` was executed both on the frozen baseline and again after completing the PR documentation changes in `release/phase-6-9-v2-verification` (exit code `0` in both runs):
 
-| Command | Exit Code | Key Observed Result |
-| --- | :---: | --- |
-| `npm ci` | `0` | Installed 41 packages, audited 42 packages, 0 vulnerabilities |
-| `npm test` | `0` | **20 test files passed (20/20)**, **676 tests passed (676/676)**, **0 failed**, duration `2.53s` |
-| `npm run build` | `0` | Clean TypeScript build (`dist/` ESM JS + `.d.ts`) succeeded |
-| `npm run typecheck:examples` | `0` | `tsc -p tsconfig.examples.json` succeeded with 0 errors |
-| `npm run audit:mpg123-wasm` | `0` | `verified: true` (`mpg123-decoder@1.0.3`, `99,479` bytes, header `0061736d01000000`, SHA-256 `f0e9e8848367320ccb757e4092f0d6809668cfe38f43139d47b447151d7dff6b`) |
-| `npm run verify:package` | `0` | `morsetranslators-2.0.0.tgz` (`81` files, `76,107` bytes); verified root entry, declared subpaths, Node/browser conditions, no-peer fallback, and real Spanish `Ñ` MP3 decoding |
-| `npm run verify:compatibility` | `0` | Compared published `1.0.0` vs. candidate `2.0.0` tarball (see Section 2.1) |
-| `npm run browser:smoke` | `0` | Passed in real **`Chrome/159.0.8154.58`** (see Section 2.2) |
-| `git diff --check` | `0` | Clean (no whitespace/conflict markers) |
+| Command | Execution Scope | Exit Code | Key Observed Result |
+| --- | --- | :---: | --- |
+| `npm ci` | Frozen baseline (`2ce2086`) | `0` | Installed 41 packages, audited 42 packages, 0 vulnerabilities |
+| `npm test` | Frozen baseline (`2ce2086`) | `0` | **20 test files passed (20/20)**, **676 tests passed (676/676)**, **0 failed**, duration `2.53s` |
+| `npm run build` | Frozen baseline (`2ce2086`) | `0` | Clean TypeScript build (`dist/` ESM JS + `.d.ts`) succeeded |
+| `npm run typecheck:examples` | Frozen baseline (`2ce2086`) | `0` | `tsc -p tsconfig.examples.json` succeeded with 0 errors |
+| `npm run audit:mpg123-wasm` | Frozen baseline (`2ce2086`) | `0` | `verified: true` (`mpg123-decoder@1.0.3`, `99,479` bytes, header `0061736d01000000`, SHA-256 `f0e9e8848367320ccb757e4092f0d6809668cfe38f43139d47b447151d7dff6b`) |
+| `npm run verify:package` | Frozen baseline (`2ce2086`) | `0` | `morsetranslators-2.0.0.tgz` (`81` files, `76,107` bytes); verified root entry, declared subpaths, Node/browser conditions, no-peer fallback, and real Spanish `Ñ` MP3 decoding |
+| `npm run verify:compatibility` | Frozen baseline (`2ce2086`) | `0` | Compared published `1.0.0` vs. candidate `2.0.0` tarball (see Section 2.1) |
+| `npm run browser:smoke` | Frozen baseline (`2ce2086`) | `0` | Passed in real **`Chrome/159.0.8154.58`** (see Section 2.2) |
+| `git diff --check` | Frozen baseline (`2ce2086`) and final PR diff (`release/phase-6-9-v2-verification`) | `0` | Clean (no whitespace/conflict markers in PR documentation diff) |
 
 ### 2.1 Compatibility Check (`1.0.0` -> `2.0.0` Candidate)
 
