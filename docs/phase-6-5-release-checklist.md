@@ -11,8 +11,8 @@ require a separate explicit maintainer decision.
 
 ## 1. Prerequisites
 
-- [x] `main` contains the reviewed release-candidate, boundary-documentation, and Phase 6.9 verification commits (`68b66ac96ed9467c2265d13cebbcd58c301d43e9`, [PR #18](https://github.com/MorseTranslatorsTeam/morse-code/pull/18); frozen Phase 6.9 candidate-verification baseline `2ce208697a2fc494a88661151e415540029d2d25` in [phase-6-9-release-candidate-verification.md](phase-6-9-release-candidate-verification.md)).
-- [x] Post-merge CI on `main` (`68b66ac96ed9467c2265d13cebbcd58c301d43e9`) is green (GitHub Actions run `#49061752153`).
+- [x] `main` contains the reviewed release-candidate, boundary-documentation, Phase 6.9 verification, and Phase 6.10 decision commits (`9cd056e7195d128e45f89b60186fb9a617acbacd`, [PR #20](https://github.com/MorseTranslatorsTeam/morse-code/pull/20); see [phase-7-0-release-preflight.md](phase-7-0-release-preflight.md)).
+- [x] Post-merge CI on `main` (`9cd056e7195d128e45f89b60186fb9a617acbacd`) is green (GitHub Actions run `#49062993391`).
 - [x] No tracked-file modifications; `review-draft/` is present as an untracked (not git-ignored) local directory (`git status --short`: `?? review-draft/`) and is excluded from commits and the packed tarball (verified in Phase 6.9).
 - [x] `review-draft/` remains untracked, untouched, and excluded from commits and the packed tarball (verified via `git status` and real `npm pack` in Phase 6.9).
 - [x] The maintainer has recorded an explicit target distribution boundary (**Model A**, version `2.0.0`) and internal release decision for this release (see [phase-6-10-maintainer-release-decision.md](phase-6-10-maintainer-release-decision.md) and [Issue #19](https://github.com/MorseTranslatorsTeam/morse-code/issues/19#issuecomment-7665227340); separate authorization is still required for Section 6 publication actions).
@@ -71,7 +71,7 @@ npm run browser:smoke
 git diff --check
 ```
 
-- [x] All commands pass on the frozen candidate-verification baseline (`2ce208697a2fc494a88661151e415540029d2d25`; 20 test files / 676 tests passed; real `Chrome/159.0.8154.58` `browser:smoke` passed; subsequent `main` merge `68b66ac96ed9467c2265d13cebbcd58c301d43e9` was documentation-only with green post-merge CI run `#49061752153`; see [phase-6-9-release-candidate-verification.md](phase-6-9-release-candidate-verification.md)).
+- [x] All commands pass on the frozen candidate commit (`9cd056e7195d128e45f89b60186fb9a617acbacd`; 20 test files / 676 tests passed; real `Chrome/159.0.8154.58` `browser:smoke` passed; byte-identical tarball verified against Phase 6.9; see [phase-7-0-release-preflight.md](phase-7-0-release-preflight.md) and [phase-6-9-release-candidate-verification.md](phase-6-9-release-candidate-verification.md)).
 - [x] `verify:package` installs the real tarball with and without the optional MP3
       peer and passes the root and MP3 subpath checks (also independently confirmed in isolated consumers in Phase 6.9 Section 4).
 - [x] `verify:compatibility` compares the candidate with published `1.0.0` and the
@@ -87,10 +87,10 @@ Record the actual tarball filename, file count, and test count in the release PR
 
 ## 5. Independent review
 
-- [ ] A reviewer other than the implementing agent has inspected the diff.
-- [ ] The reviewer has checked the public API and migration claims against the code.
-- [ ] The reviewer has checked the licensing evidence, distribution boundaries, and unresolved risks.
-- [ ] CI is green on the final reviewed commit.
+- [x] A reviewer other than the implementing agent has inspected the diffs across the release-candidate, audit, boundary, verification, and decision PRs (PRs #10, #12, #14, #16, #18, and #20 merged into `main` at `9cd056e7195d128e45f89b60186fb9a617acbacd`; Phase 7.0 preflight PR review pending).
+- [x] The reviewer has checked the public API and migration claims against the code (verified in PR #10 and re-confirmed via `verify:compatibility` in Phases 6.9 and 7.0).
+- [x] The reviewer has checked the licensing evidence, distribution boundaries, and unresolved risks (independently reviewed in PRs #12, #14, #16, #18, and #20).
+- [ ] CI is green on the final reviewed commit (pending review and merge of the Phase 7.0 preflight PR).
 
 ## 6. Publication (separate authorization required)
 
