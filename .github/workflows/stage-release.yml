@@ -1,0 +1,196 @@
+name: Stage npm Release (OIDC)
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: stage-release-morsetranslators
+  cancel-in-progress: false
+
+env:
+  EXPECTED_PACKAGE_NAME: morsetranslators
+  EXPECTED_PACKAGE_VERSION: 2.0.0
+  EXPECTED_REPO_URL: https://github.com/MorseTranslatorsTeam/morse-code.git
+  EXPECTED_REGISTRY: https://registry.npmjs.org/
+  EXPECTED_TARBALL_NAME: morsetranslators-2.0.0.tgz
+  EXPECTED_TARBALL_FILES: '81'
+  EXPECTED_TARBALL_BYTES: '76107'
+  EXPECTED_TARBALL_SHA256: c986b9a1b02adb9d6a54a92735634f78d3bc1a301151e9bc1db364937c4f14cc
+  PINNED_NODE_VERSION: 22.20.0
+  PINNED_NPM_VERSION: 11.21.3
+
+jobs:
+  stage:
+    name: Verify and Stage morsetranslators@2.0.0
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'MorseTranslatorsTeam/morse-code' &&
+      github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Enforce main-branch manual trigger guard
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ]; then
+            echo "ERROR: stage-release.yml may only run via workflow_dispatch." >&2
+            exit 1
+          fi
+          if [ "${GITHUB_REPOSITORY}" != "MorseTranslatorsTeam/morse-code" ]; then
+            echo "ERROR: Unexpected repository: ${GITHUB_REPOSITORY}" >&2
+            exit 1
+          fi
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "ERROR: stage-release.yml may only run from refs/heads/main, got ${GITHUB_REF}." >&2
+            exit 1
+          fi
+
+      - name: Checkout main
+        uses: actions/checkout@v7
+
+      - name: Setup pinned Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.PINNED_NODE_VERSION }}
+          cache: npm
+
+      - name: Pin npm CLI for Trusted Publishing and Staged Publishing
+        run: |
+          npm install --global "npm@${PINNED_NPM_VERSION}"
+          actual_npm="$(npm --version)"
+          echo "Active Node.js: $(node --version)"
+          echo "Active npm: ${actual_npm}"
+          if [ "${actual_npm}" != "${PINNED_NPM_VERSION}" ]; then
+            echo "ERROR: Expected npm ${PINNED_NPM_VERSION}, got ${actual_npm}" >&2
+            exit 1
+          fi
+
+      - name: Verify package identity and Model A release invariants
+        run: |
+          node --input-type=module -e '
+          import assert from "node:assert/strict";
+          import fs from "node:fs";
+
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+
+          assert.equal(pkg.name, process.env.EXPECTED_PACKAGE_NAME, "Unexpected package.json name");
+          assert.equal(pkg.version, process.env.EXPECTED_PACKAGE_VERSION, "Unexpected package.json version");
+          assert.equal(pkg.private, false, "package.json private must be false");
+          assert.equal(pkg.repository?.url, process.env.EXPECTED_REPO_URL, "Unexpected repository.url");
+          assert.equal(pkg.publishConfig?.registry, process.env.EXPECTED_REGISTRY, "Unexpected publishConfig.registry");
+          assert.equal(pkg.publishConfig?.access, "public", "publishConfig.access must be public");
+          assert.equal(pkg.dependencies, undefined, "Core package must have zero runtime dependencies");
+          assert.equal(pkg.peerDependencies?.["mpg123-decoder"], "^1.0.3", "Unexpected mpg123-decoder peer range");
+          assert.equal(pkg.peerDependenciesMeta?.["mpg123-decoder"]?.optional, true, "mpg123-decoder peer must remain optional");
+
+          assert.equal(lock.name, process.env.EXPECTED_PACKAGE_NAME, "Unexpected package-lock.json name");
+          assert.equal(lock.version, process.env.EXPECTED_PACKAGE_VERSION, "Unexpected package-lock.json version");
+          assert.equal(lock.packages?.[""]?.name, process.env.EXPECTED_PACKAGE_NAME, "Unexpected lockfile root name");
+          assert.equal(lock.packages?.[""]?.version, process.env.EXPECTED_PACKAGE_VERSION, "Unexpected lockfile root version");
+
+          console.log("Package identity and Model A invariants verified.");
+          '
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run full test suite
+        run: npm test
+
+      - name: Build distribution artifacts
+        run: npm run build
+
+      - name: Type-check examples
+        run: npm run typecheck:examples
+
+      - name: Audit frozen mpg123 WASM identity
+        run: npm run audit:mpg123-wasm
+
+      - name: Verify packed consumer behavior
+        run: npm run verify:package
+
+      - name: Verify compatibility against published 1.0.0
+        run: npm run verify:compatibility
+
+      - name: Run browser smoke test (fail closed if skipped)
+        run: |
+          output="$(npm run browser:smoke)"
+          printf '%s\n' "${output}"
+          if printf '%s\n' "${output}" | grep -q 'SKIPPED (not verified)'; then
+            echo "ERROR: browser:smoke was skipped; refusing to stage without verified browser coverage." >&2
+            exit 1
+          fi
+          if ! printf '%s\n' "${output}" | grep -q 'browser smoke passed:'; then
+            echo "ERROR: browser:smoke did not report a verified pass." >&2
+            exit 1
+          fi
+
+      - name: Pack and enforce frozen Model A tarball SHA-256
+        id: pack
+        run: |
+          stage_dir="${RUNNER_TEMP}/morsetranslators-stage"
+          rm -rf "${stage_dir}"
+          mkdir -p "${stage_dir}"
+          node --input-type=module -e '
+          import assert from "node:assert/strict";
+          import { execFileSync } from "node:child_process";
+          import { createHash } from "node:crypto";
+          import fs from "node:fs";
+          import path from "node:path";
+
+          const stageDir = process.argv[1];
+          const packInfo = JSON.parse(
+            execFileSync("npm", ["pack", "--pack-destination", stageDir, "--json"], { encoding: "utf8" })
+          )[0];
+
+          const tarballPath = path.join(stageDir, packInfo.filename);
+          const tarballBytes = fs.readFileSync(tarballPath);
+          const actualSha256 = createHash("sha256").update(tarballBytes).digest("hex");
+          const filePaths = packInfo.files.map((f) => f.path).sort();
+
+          console.log(JSON.stringify({
+            filename: packInfo.filename,
+            entryCount: packInfo.entryCount,
+            sizeBytes: packInfo.size,
+            sha256: actualSha256
+          }, null, 2));
+
+          assert.equal(packInfo.filename, process.env.EXPECTED_TARBALL_NAME, "Unexpected tarball filename");
+          assert.equal(String(packInfo.entryCount), process.env.EXPECTED_TARBALL_FILES, "Unexpected tarball file count");
+          assert.equal(String(packInfo.size), process.env.EXPECTED_TARBALL_BYTES, "Unexpected tarball byte size");
+          assert.equal(
+            actualSha256,
+            process.env.EXPECTED_TARBALL_SHA256,
+            `Tarball SHA-256 mismatch: expected ${process.env.EXPECTED_TARBALL_SHA256}, got ${actualSha256}`
+          );
+
+          const forbidden = [
+            /mpg123-decoder/i,
+            /wasm-audio-decoders/i,
+            /simple-yenc/i,
+            /\.wasm$/i,
+            /^src\//,
+            /^tests\//,
+            /^examples\//,
+            /^scripts\//,
+            /^review-draft\//,
+            /(\.npmrc|\.env)/i
+          ];
+          for (const pattern of forbidden) {
+            const hits = filePaths.filter((p) => pattern.test(p));
+            assert.equal(hits.length, 0, `Forbidden files found in tarball (${pattern}): ${hits.join(", ")}`);
+          }
+
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `tarball_path=${tarballPath}\n`);
+          console.log("Frozen tarball SHA-256 and Model A boundary verified.");
+          ' "${stage_dir}"
+
+      - name: Stage package to npm via OIDC Trusted Publishing (stage-only)
+        run: |
+          npm stage publish "${{ steps.pack.outputs.tarball_path }}" \
+            --registry="${EXPECTED_REGISTRY}" \
+            --access=public
