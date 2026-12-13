@@ -11,8 +11,8 @@ require a separate explicit maintainer decision.
 
 ## 1. Prerequisites
 
-- [x] `main` contains the reviewed release-candidate, boundary-documentation, Phase 6.9 verification, and Phase 6.10 decision commits (`9cd056e7195d128e45f89b60186fb9a617acbacd`, [PR #20](https://github.com/MorseTranslatorsTeam/morse-code/pull/20); see [phase-7-0-release-preflight.md](phase-7-0-release-preflight.md)).
-- [x] Post-merge CI on `main` (`9cd056e7195d128e45f89b60186fb9a617acbacd`) is green (GitHub Actions run `#49062993391`).
+- [x] `main` contains the reviewed release-candidate, boundary-documentation, Phase 6.9 verification, Phase 6.10 decision, Phase 7.0 preflight, and Phase 7.1 stage-workflow commits (`ba66dcd4217939b307f68dc8eb2b41bf1682295a`, [PR #24](https://github.com/MorseTranslatorsTeam/morse-code/pull/24); historical preflight baseline `9cd056e7195d128e45f89b60186fb9a617acbacd` in [phase-7-0-release-preflight.md](phase-7-0-release-preflight.md); post-release record in [phase-7-2-post-release-record.md](phase-7-2-post-release-record.md)).
+- [x] Post-merge CI on `main` (`ba66dcd4217939b307f68dc8eb2b41bf1682295a`) is green ([GitHub Actions run `#49108469100`](https://github.com/MorseTranslatorsTeam/morse-code/actions/runs/49108469100): both `verify` and `Verify Release Tarball (ubuntu-24.04 / npm 11.21.3, No Publish)` passed).
 - [x] No tracked-file modifications; `review-draft/` is present as an untracked (not git-ignored) local directory (`git status --short`: `?? review-draft/`) and is excluded from commits and the packed tarball (verified in Phase 6.9).
 - [x] `review-draft/` remains untracked, untouched, and excluded from commits and the packed tarball (verified via `git status` and real `npm pack` in Phase 6.9).
 - [x] The maintainer has recorded an explicit target distribution boundary (**Model A**, version `2.0.0`) and internal release decision for this release (see [phase-6-10-maintainer-release-decision.md](phase-6-10-maintainer-release-decision.md) and [Issue #19](https://github.com/MorseTranslatorsTeam/morse-code/issues/19#issuecomment-7665227340); separate authorization is still required for Section 6 publication actions).
@@ -71,7 +71,7 @@ npm run browser:smoke
 git diff --check
 ```
 
-- [x] All commands pass on the frozen candidate commit (`9cd056e7195d128e45f89b60186fb9a617acbacd`; 20 test files / 676 tests passed; real `Chrome/159.0.8154.58` `browser:smoke` passed; byte-identical tarball verified against Phase 6.9; see [phase-7-0-release-preflight.md](phase-7-0-release-preflight.md) and [phase-6-9-release-candidate-verification.md](phase-6-9-release-candidate-verification.md)).
+- [x] All commands pass on the historical frozen candidate baselines (`2ce208697a2fc494a88661151e415540029d2d25` in Phase 6.9 and `9cd056e7195d128e45f89b60186fb9a617acbacd` in Phase 7.0: 20 test files / 676 tests passed, real `Chrome/159.0.8154.58` `browser:smoke` passed, byte-identical tarball verified; subsequently re-verified on release commit `ba66dcd4217939b307f68dc8eb2b41bf1682295a` in Main CI [`#49108469100`](https://github.com/MorseTranslatorsTeam/morse-code/actions/runs/49108469100) and Stage workflow [`#49099709806`](https://github.com/MorseTranslatorsTeam/morse-code/actions/runs/49099709806); see [phase-6-9-release-candidate-verification.md](phase-6-9-release-candidate-verification.md), [phase-7-0-release-preflight.md](phase-7-0-release-preflight.md), and [phase-7-2-post-release-record.md](phase-7-2-post-release-record.md)).
 - [x] `verify:package` installs the real tarball with and without the optional MP3
       peer and passes the root and MP3 subpath checks (also independently confirmed in isolated consumers in Phase 6.9 Section 4).
 - [x] `verify:compatibility` compares the candidate with published `1.0.0` and the
@@ -87,19 +87,20 @@ Record the actual tarball filename, file count, and test count in the release PR
 
 ## 5. Independent review
 
-- [x] A reviewer other than the implementing agent has inspected the diffs across the release-candidate, audit, boundary, verification, and decision PRs (PRs #10, #12, #14, #16, #18, and #20 merged into `main` at `9cd056e7195d128e45f89b60186fb9a617acbacd`; Phase 7.0 preflight PR review pending).
-- [x] The reviewer has checked the public API and migration claims against the code (verified in PR #10 and re-confirmed via `verify:compatibility` in Phases 6.9 and 7.0).
-- [x] The reviewer has checked the licensing evidence, distribution boundaries, and unresolved risks (independently reviewed in PRs #12, #14, #16, #18, and #20).
-- [ ] CI is green on the final reviewed commit (pending review and merge of the Phase 7.0 preflight PR).
+- [x] A reviewer other than the implementing agent has inspected the diffs across the release-candidate, audit, boundary, verification, decision, preflight, and stage-workflow PRs (PRs #10, #12, #14, #16, #18, #20, #22, and #24 merged into `main` at `ba66dcd4217939b307f68dc8eb2b41bf1682295a`).
+- [x] The reviewer has checked the public API and migration claims against the code (verified in PR #10 and re-confirmed via `verify:compatibility` in Phases 6.9, 7.0, and 7.1).
+- [x] The reviewer has checked the licensing evidence, distribution boundaries, and unresolved risks (independently reviewed in PRs #12, #14, #16, #18, #20, #22, and #24).
+- [x] CI is green on the final reviewed release commit (`ba66dcd4217939b307f68dc8eb2b41bf1682295a`, [Main push CI run `#49108469100`](https://github.com/MorseTranslatorsTeam/morse-code/actions/runs/49108469100)).
 
-## 6. Publication (separate authorization required)
+## 6. Publication (completed via staged OIDC + manual 2FA approval)
 
-Only after every applicable item above is complete and the maintainer explicitly approves:
+Full post-release evidence is archived in [docs/phase-7-2-post-release-record.md](phase-7-2-post-release-record.md). No direct `npm publish` command was executed; publication used stage-only OIDC Trusted Publishing followed by manual maintainer 2FA approval:
 
-- [ ] `npm publish` from the reviewed commit.
-- [ ] Create and push the `v2.0.0` Git tag.
-- [ ] Create the GitHub Release with the reviewed notes.
-- [ ] Install `morsetranslators@2.0.0` from the public registry in a clean consumer
-      and repeat the smoke checks.
+- [x] Stage `morsetranslators@2.0.0` via OIDC Trusted Publishing (`npm stage publish` in [`.github/workflows/stage-release.yml`](../.github/workflows/stage-release.yml), [Run `#49099709806`](https://github.com/MorseTranslatorsTeam/morse-code/actions/runs/49099709806), Stage ID `a1bda1ea-1437-4064-8ea6-65cb9cf35ec1`).
+- [x] Locally verify staged tarball `morsetranslators-2.0.0-a1bda1ea-1437-4064-8ea6-65cb9cf35ec1.tgz` (SHA-256 `c986b9a1b02adb9d6a54a92735634f78d3bc1a301151e9bc1db364937c4f14cc`, SHA-1 `cbde373da9c22ee42e791ab2a86c30745c2d207f`, `76,107` bytes, `81` entries, Model A forbidden-file scan passed).
+- [x] Maintainer manually approved and promoted the staged package on npmjs.com with 2FA; confirmed on `https://registry.npmjs.org/` (`version: 2.0.0`, `dist-tags.latest: 2.0.0`, published `2026-12-13T11:38:25.257Z`, SLSA provenance attestation metadata present).
+- [x] Create and push annotated `v2.0.0` Git tag pointing to `ba66dcd4217939b307f68dc8eb2b41bf1682295a` (tag object `a29035ab4ce3ffef5874ad3f8629e90ac91377cd`; unsigned — recorded as a non-blocking observation in Phase 7.2).
+- [x] Create the [`v2.0.0` GitHub Release](https://github.com/MorseTranslatorsTeam/morse-code/releases/tag/v2.0.0) (`morsetranslators 2.0.0`, ID `480375934`, published `2026-12-13T12:17:23Z`, marked Latest) with the reviewed notes and verified npm tarball asset (`v1.0.0` Release preserved unchanged).
+- [x] Install `morsetranslators@2.0.0` from `https://registry.npmjs.org/` in a clean consumer and verify core smoke checks (`PASS: morsetranslators@2.0.0`, `0` audit vulnerabilities).
 
 Do not combine candidate preparation or boundary documentation with publication in a single unreviewed step.
