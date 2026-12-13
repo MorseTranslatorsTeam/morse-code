@@ -11,11 +11,11 @@ require a separate explicit maintainer decision.
 
 ## 1. Prerequisites
 
-- [x] `main` contains the reviewed release-candidate and boundary-documentation commits (`2ce208697a2fc494a88661151e415540029d2d25`; see [phase-6-9-release-candidate-verification.md](phase-6-9-release-candidate-verification.md)).
-- [x] Post-merge CI for the target release commit is green (GitHub Actions run `#49060662350`).
+- [x] `main` contains the reviewed release-candidate, boundary-documentation, and Phase 6.9 verification commits (`68b66ac96ed9467c2265d13cebbcd58c301d43e9`, [PR #18](https://github.com/MorseTranslatorsTeam/morse-code/pull/18); frozen Phase 6.9 candidate-verification baseline `2ce208697a2fc494a88661151e415540029d2d25` in [phase-6-9-release-candidate-verification.md](phase-6-9-release-candidate-verification.md)).
+- [x] Post-merge CI on `main` (`68b66ac96ed9467c2265d13cebbcd58c301d43e9`) is green (GitHub Actions run `#49061752153`).
 - [x] No tracked-file modifications; `review-draft/` is present as an untracked (not git-ignored) local directory (`git status --short`: `?? review-draft/`) and is excluded from commits and the packed tarball (verified in Phase 6.9).
 - [x] `review-draft/` remains untracked, untouched, and excluded from commits and the packed tarball (verified via `git status` and real `npm pack` in Phase 6.9).
-- [ ] The maintainer has recorded an explicit target distribution boundary and internal release decision for this release (see Section 3).
+- [x] The maintainer has recorded an explicit target distribution boundary (**Model A**, version `2.0.0`) and internal release decision for this release (see [phase-6-10-maintainer-release-decision.md](phase-6-10-maintainer-release-decision.md) and [Issue #19](https://github.com/MorseTranslatorsTeam/morse-code/issues/19#issuecomment-7665227340); separate authorization is still required for Section 6 publication actions).
 
 ## 2. Version and metadata
 
@@ -32,10 +32,10 @@ Evaluate release readiness **against the exact artifact and distribution model a
 
 ### 3.1 Target distribution boundary for this release
 
-- [ ] Record the target release scope explicitly before publication (recommended internal boundary from Phase 6.7: **Model A** core npm tarball only, with **Model B1** local/server-side Node.js execution without conveying the decoder to end users).
-- [ ] Review [docs/phase-6-5-licensing-evidence.md](phase-6-5-licensing-evidence.md), [docs/phase-6-6-lgpl-wasm-audit.md](phase-6-6-lgpl-wasm-audit.md), and [docs/phase-6-7-internal-license-review.md](phase-6-7-internal-license-review.md).
+- [x] Record the target release scope explicitly before publication: confirmed as **Model A** (core `morsetranslators@2.0.0` npm tarball only, with **Model B1** described solely for consumer-installed local/server-side Node.js execution without conveying the decoder to end users; Models B2/C/D excluded) in [phase-6-10-maintainer-release-decision.md](phase-6-10-maintainer-release-decision.md) and [Issue #19](https://github.com/MorseTranslatorsTeam/morse-code/issues/19#issuecomment-7665227340).
+- [x] Review [docs/phase-6-5-licensing-evidence.md](phase-6-5-licensing-evidence.md), [docs/phase-6-6-lgpl-wasm-audit.md](phase-6-6-lgpl-wasm-audit.md), and [docs/phase-6-7-internal-license-review.md](phase-6-7-internal-license-review.md) (independently reviewed and merged in PR #12 and PR #14; acknowledged in Phase 6.10 decision record).
 - [x] Engineering evidence: the published `mpg123-decoder@1.0.3` WASM (99,479 bytes) was rebuilt byte-for-byte from `madebr/mpg123@08247b31` (see `docs/phase-6-6-lgpl-wasm-audit.md`).
-- [ ] Confirm no document, PR, or release note claims formal legal approval or legal compliance certification.
+- [x] Confirm no document, PR, or release note claims formal legal approval or legal compliance certification (verified across Phases 6.5–6.10; re-verify final release notes before Section 6 publication).
 
 ### 3.2 Model A & Model B1 checks (required for core npm tarball release)
 
@@ -43,7 +43,7 @@ Evaluate release readiness **against the exact artifact and distribution model a
 - [x] **Optional peer behavior verified**: `package.json` keeps `mpg123-decoder` in `peerDependencies` with `peerDependenciesMeta.mpg123-decoder.optional: true`, and isolated consumer testing confirmed `npm install morsetranslators-2.0.0.tgz` does not automatically install `mpg123-decoder` (see Phase 6.9 Section 4.1).
 - [x] **Model B1 scope accurately documented**: `README.md` clearly narrows Model B1 to local or server-side Node.js execution where the decoder is never transmitted to users, and classifies private-server web apps sending JS/WASM to browsers under Model C (merged in PR #16).
 - [x] **Non-coverage of Models B2 / C / D documented**: `README.md` and `THIRD_PARTY_NOTICES.md` clearly state that this core npm release does not provide a turnkey compliance package or legal clearance for Models B2, C, or D (merged in PR #16).
-- [ ] **Explicit maintainer decision recorded**: Maintainer explicitly accepts the internal risk assessment for publishing **Model A** (core npm package) under the documented boundary.
+- [x] **Explicit maintainer decision recorded**: Maintainer explicitly accepted the internal risk assessment for publishing **Model A** (`morsetranslators@2.0.0` core npm package) under the documented boundary in [phase-6-10-maintainer-release-decision.md](phase-6-10-maintainer-release-decision.md) and [Issue #19](https://github.com/MorseTranslatorsTeam/morse-code/issues/19#issuecomment-7665227340) (separate authorization still required for Section 6 publication actions).
 
 ### 3.3 Models B2, C, and D — NOT pre-cleared by core npm release
 
@@ -71,7 +71,7 @@ npm run browser:smoke
 git diff --check
 ```
 
-- [x] All commands pass on the exact commit to be released (`2ce208697a2fc494a88661151e415540029d2d25`; 20 test files / 676 tests passed; real `Chrome/159.0.8154.58` `browser:smoke` passed; see [phase-6-9-release-candidate-verification.md](phase-6-9-release-candidate-verification.md)).
+- [x] All commands pass on the frozen candidate-verification baseline (`2ce208697a2fc494a88661151e415540029d2d25`; 20 test files / 676 tests passed; real `Chrome/159.0.8154.58` `browser:smoke` passed; subsequent `main` merge `68b66ac96ed9467c2265d13cebbcd58c301d43e9` was documentation-only with green post-merge CI run `#49061752153`; see [phase-6-9-release-candidate-verification.md](phase-6-9-release-candidate-verification.md)).
 - [x] `verify:package` installs the real tarball with and without the optional MP3
       peer and passes the root and MP3 subpath checks (also independently confirmed in isolated consumers in Phase 6.9 Section 4).
 - [x] `verify:compatibility` compares the candidate with published `1.0.0` and the
