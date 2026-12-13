@@ -16,3 +16,58 @@ jobs:
       - run: npm run audit:mpg123-wasm
       - run: npm run verify:package
       - run: npm run verify:compatibility
+
+  verify-release-tarball:
+    name: Verify Release Tarball (ubuntu-24.04 / npm 11.21.3, No Publish)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.20.0'
+      - name: Pin npm 11.21.3
+        run: |
+          npm install --global npm@11.21.3
+          test "$(npm --version)" = "11.21.3"
+      - run: npm ci
+      - run: npm run build
+      - name: Verify cross-platform npm pack SHA-256 (no publish)
+        run: |
+          out_dir="${RUNNER_TEMP}/ci-pack-verify"
+          rm -rf "${out_dir}"
+          mkdir -p "${out_dir}"
+          node --input-type=module -e '
+          import assert from "node:assert/strict";
+          import { execFileSync } from "node:child_process";
+          import { createHash } from "node:crypto";
+          import fs from "node:fs";
+          import path from "node:path";
+
+          const outDir = process.argv[1];
+          const packInfo = JSON.parse(
+            execFileSync("npm", ["pack", "--pack-destination", outDir, "--json"], { encoding: "utf8" })
+          )[0];
+          const tarballPath = path.join(outDir, packInfo.filename);
+          const bytes = fs.readFileSync(tarballPath);
+          const sha256 = createHash("sha256").update(bytes).digest("hex");
+
+          console.log(JSON.stringify({
+            os: process.platform,
+            arch: process.arch,
+            node: process.version,
+            npm: execFileSync("npm", ["--version"], { encoding: "utf8" }).trim(),
+            filename: packInfo.filename,
+            entryCount: packInfo.entryCount,
+            sizeBytes: packInfo.size,
+            sha256
+          }, null, 2));
+
+          assert.equal(packInfo.filename, "morsetranslators-2.0.0.tgz");
+          assert.equal(packInfo.entryCount, 81);
+          assert.equal(packInfo.size, 76107);
+          assert.equal(sha256, "c986b9a1b02adb9d6a54a92735634f78d3bc1a301151e9bc1db364937c4f14cc");
+          ' "${out_dir}"

@@ -20,18 +20,18 @@ env:
   EXPECTED_TARBALL_SHA256: c986b9a1b02adb9d6a54a92735634f78d3bc1a301151e9bc1db364937c4f14cc
   PINNED_NODE_VERSION: 22.20.0
   PINNED_NPM_VERSION: 11.21.3
+  ARTIFACT_NAME: morsetranslators-2.0.0-verified-tarball
 
 jobs:
-  stage:
-    name: Verify and Stage morsetranslators@2.0.0
-    runs-on: ubuntu-latest
+  verify:
+    name: Verify Release Candidate (No OIDC)
+    runs-on: ubuntu-24.04
     if: >-
       github.event_name == 'workflow_dispatch' &&
       github.repository == 'MorseTranslatorsTeam/morse-code' &&
       github.ref == 'refs/heads/main'
     permissions:
       contents: read
-      id-token: write
     steps:
       - name: Enforce main-branch manual trigger guard
         run: |
@@ -48,16 +48,17 @@ jobs:
             exit 1
           fi
 
-      - name: Checkout main
+      - name: Checkout main (no persisted credentials)
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - name: Setup pinned Node.js
+      - name: Setup pinned Node.js (npm cache disabled)
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.PINNED_NODE_VERSION }}
-          cache: npm
 
-      - name: Pin npm CLI for Trusted Publishing and Staged Publishing
+      - name: Pin npm CLI
         run: |
           npm install --global "npm@${PINNED_NPM_VERSION}"
           actual_npm="$(npm --version)"
@@ -189,8 +190,120 @@ jobs:
           console.log("Frozen tarball SHA-256 and Model A boundary verified.");
           ' "${stage_dir}"
 
+      - name: Upload verified tarball artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ steps.pack.outputs.tarball_path }}
+          retention-days: 1
+          if-no-files-found: error
+
+  stage:
+    name: Stage Verified Tarball to npm (OIDC Only)
+    needs: verify
+    runs-on: ubuntu-24.04
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'MorseTranslatorsTeam/morse-code' &&
+      github.ref == 'refs/heads/main'
+    permissions:
+      id-token: write
+    steps:
+      - name: Enforce main-branch manual trigger guard
+        run: |
+          if [ "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ]; then
+            echo "ERROR: stage-release.yml may only run via workflow_dispatch." >&2
+            exit 1
+          fi
+          if [ "${GITHUB_REPOSITORY}" != "MorseTranslatorsTeam/morse-code" ]; then
+            echo "ERROR: Unexpected repository: ${GITHUB_REPOSITORY}" >&2
+            exit 1
+          fi
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "ERROR: stage-release.yml may only run from refs/heads/main, got ${GITHUB_REF}." >&2
+            exit 1
+          fi
+
+      - name: Setup pinned Node.js (npm cache disabled)
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.PINNED_NODE_VERSION }}
+
+      - name: Pin npm CLI for Trusted Publishing and Staged Publishing
+        run: |
+          npm install --global "npm@${PINNED_NPM_VERSION}"
+          actual_npm="$(npm --version)"
+          echo "Active Node.js: $(node --version)"
+          echo "Active npm: ${actual_npm}"
+          if [ "${actual_npm}" != "${PINNED_NPM_VERSION}" ]; then
+            echo "ERROR: Expected npm ${PINNED_NPM_VERSION}, got ${actual_npm}" >&2
+            exit 1
+          fi
+
+      - name: Download verified tarball artifact (no repository checkout)
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ runner.temp }}/stage-artifact
+
+      - name: Re-verify downloaded tarball identity, contents, and frozen SHA-256
+        run: |
+          node --input-type=module -e '
+          import assert from "node:assert/strict";
+          import { execFileSync } from "node:child_process";
+          import { createHash } from "node:crypto";
+          import fs from "node:fs";
+          import path from "node:path";
+
+          const dir = path.join(process.env.RUNNER_TEMP, "stage-artifact");
+          const entries = fs.readdirSync(dir);
+          assert.deepEqual(entries, [process.env.EXPECTED_TARBALL_NAME], `Unexpected artifact contents: ${entries.join(", ")}`);
+
+          const tarballPath = path.join(dir, process.env.EXPECTED_TARBALL_NAME);
+          const bytes = fs.readFileSync(tarballPath);
+          const actualSha256 = createHash("sha256").update(bytes).digest("hex");
+          const tarList = execFileSync("tar", ["-tzf", tarballPath], { encoding: "utf8" })
+            .trim()
+            .split("\n")
+            .filter(Boolean);
+
+          console.log(JSON.stringify({
+            tarballPath,
+            entryCount: tarList.length,
+            sizeBytes: bytes.length,
+            sha256: actualSha256
+          }, null, 2));
+
+          assert.equal(String(tarList.length), process.env.EXPECTED_TARBALL_FILES, "Unexpected tarball entry count");
+          assert.equal(String(bytes.length), process.env.EXPECTED_TARBALL_BYTES, "Unexpected tarball byte size");
+          assert.equal(
+            actualSha256,
+            process.env.EXPECTED_TARBALL_SHA256,
+            `Downloaded tarball SHA-256 mismatch: expected ${process.env.EXPECTED_TARBALL_SHA256}, got ${actualSha256}`
+          );
+
+          const forbidden = [
+            /mpg123-decoder/i,
+            /wasm-audio-decoders/i,
+            /simple-yenc/i,
+            /\.wasm$/i,
+            /^package\/src\//,
+            /^package\/tests\//,
+            /^package\/examples\//,
+            /^package\/scripts\//,
+            /^package\/review-draft\//,
+            /(\.npmrc|\.env)/i
+          ];
+          for (const pattern of forbidden) {
+            const hits = tarList.filter((p) => pattern.test(p));
+            assert.equal(hits.length, 0, `Forbidden files found in downloaded tarball (${pattern}): ${hits.join(", ")}`);
+          }
+
+          console.log("Downloaded tarball re-verification passed.");
+          '
+
       - name: Stage package to npm via OIDC Trusted Publishing (stage-only)
         run: |
-          npm stage publish "${{ steps.pack.outputs.tarball_path }}" \
+          npm stage publish "${RUNNER_TEMP}/stage-artifact/${EXPECTED_TARBALL_NAME}" \
             --registry="${EXPECTED_REGISTRY}" \
             --access=public
