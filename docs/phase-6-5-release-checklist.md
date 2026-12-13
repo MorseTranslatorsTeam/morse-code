@@ -7,7 +7,7 @@ decision.
 
 ## 1. Prerequisites
 
-- [ ] `main` contains the reviewed Phase 6.5 merge commit.
+- [ ] `main` contains the reviewed release-candidate merge commit.
 - [ ] Post-merge CI for that commit is green.
 - [ ] The working tree is clean apart from intentionally ignored local files.
 - [ ] `review-draft/` remains untracked and is not part of the commit or tarball.
@@ -18,7 +18,7 @@ decision.
 - [ ] `package.json` and the root `package-lock.json` entry both report `2.0.0`.
 - [ ] No dependency versions changed for this release.
 - [ ] `CHANGELOG.md` has a dated `2.0.0` section.
-- [ ] `README.md` links the migration guide and licensing evidence.
+- [ ] `README.md` links the migration guide, Phase 6.5 evidence, and Phase 6.6 audit.
 - [ ] `docs/migration-2.0.md` is current with the public declarations.
 
 ## 3. Licensing gate (blocking)
@@ -27,7 +27,8 @@ decision.
 - [ ] LGPL 2.1 notice obligations for `libmpg123` are satisfied for the intended
       distribution model.
 - [ ] Corresponding-source and relinking/replacement obligations are documented.
-- [ ] Any WASM rebuild or reproducibility gap has been accepted or closed.
+- [x] The published WASM was rebuilt byte-for-byte from the recorded upstream source
+      revision; see `docs/phase-6-6-lgpl-wasm-audit.md`.
 - [ ] No claim of legal approval is made by automated checks or engineering reports.
 
 Publication must not proceed while any licensing item above is unresolved.
@@ -41,6 +42,7 @@ npm ci
 npm test
 npm run build
 npm run typecheck:examples
+npm run audit:mpg123-wasm
 npm run verify:package
 npm run verify:compatibility
 git diff --check
@@ -52,7 +54,8 @@ git diff --check
 - [ ] `verify:compatibility` compares the candidate with published `1.0.0` and the
       expected TypeScript source differences are the only breaks reported.
 - [ ] The tarball contains `dist`, declarations, `README.md`, `LICENSE`,
-      `CHANGELOG.md`, the notices, the migration guide, and the licensing evidence.
+      `CHANGELOG.md`, the notices, the migration guide, the licensing evidence, and
+      the Phase 6.6 audit report.
 - [ ] The tarball contains no `src/`, `tests/`, `examples/`, `scripts/`,
       `review-draft/`, temporary artifacts, or `.wasm` files.
 

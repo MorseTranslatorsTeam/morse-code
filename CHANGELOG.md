@@ -2,6 +2,10 @@
 
 ## 2.0.0 — 2026-12-13
 
+- Add a Phase 6.6 LGPL 2.1 review package, distribution-model matrix, and notice/source-delivery proposal.
+- Rebuild the published `mpg123-decoder@1.0.3` WASM from the recorded upstream source and confirm a byte-identical 99,479-byte module with SHA-256 `f0e9e884...`.
+- Add `audit:mpg123-wasm` and run it in CI to extract and hash the published WASM, with optional comparison against a local rebuild.
+- Mark WASM reproducibility resolved while keeping npm publication blocked pending qualified review of LGPL 2.1 notices, corresponding source, and browser-bundle relinking.
 - Prepare the `morsetranslators@2.0.0` release candidate without publishing to npm.
 - Add `docs/migration-2.0.md`, covering the `ambiguous-morse` status branch and the
   required `reason` discriminator on unsupported automatic-decode candidates.

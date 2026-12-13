@@ -13,5 +13,6 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run typecheck:examples
+      - run: npm run audit:mpg123-wasm
       - run: npm run verify:package
       - run: npm run verify:compatibility

@@ -89,6 +89,7 @@ try {
     'third-party/mpg123-COPYING.txt',
     'docs/migration-2.0.md',
     'docs/phase-6-5-licensing-evidence.md',
+    'docs/phase-6-6-lgpl-wasm-audit.md',
     'dist/index.js',
     'dist/index.d.ts',
     'dist/alphabet.js',
@@ -117,7 +118,9 @@ try {
     }
     if (path.startsWith('docs/')) {
       assert(
-        path === 'docs/migration-2.0.md' || path === 'docs/phase-6-5-licensing-evidence.md',
+        path === 'docs/migration-2.0.md' ||
+          path === 'docs/phase-6-5-licensing-evidence.md' ||
+          path === 'docs/phase-6-6-lgpl-wasm-audit.md',
         `Tarball includes unexpected documentation: ${path}`
       );
     }
