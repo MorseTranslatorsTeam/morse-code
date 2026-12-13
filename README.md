@@ -63,6 +63,9 @@ Install the package from npm:
 npm install morsetranslators
 ```
 
+Upgrading from 1.x? Read the [2.0 migration guide](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/migration-2.0.md)
+for the two TypeScript source-compatibility changes and forward-compatible result handling.
+
 ```ts
 import { encode, decode } from 'morsetranslators';
 
@@ -512,13 +515,13 @@ npm run clean                # Remove the generated dist directory
 npm run build                # Clean, then build JavaScript and TypeScript declarations
 npm run typecheck:examples   # Type-check example code without emitting files
 npm run verify:package       # Build, pack, install, and test a clean consumer
-npm run verify:compatibility # Compare the tarball with the published 1.0.0 API
+npm run verify:compatibility # Compare the candidate tarball with the published 1.0.0 API
 npm run browser:smoke        # Optional real-Chrome MP3/WAV/CSP smoke test
 ```
 
 `npm pack` runs the build first via the `prepack` script. This does not publish the package.
 
-`npm run verify:package` installs the actual tarball in clean temporary consumers with and without the optional MP3 peer. It checks the root and MP3 subpath exports, Node and browser condition resolution, strict TypeScript declarations, the missing-peer error contract, and real Spanish `Ñ` MP3 decoding. `npm run verify:compatibility` installs the published `morsetranslators@1.0.0` and compares runtime exports for every public entry point, default Node MP3 behavior, representative error contracts, and legacy automatic-decode statuses with the current tarball. `npm run browser:smoke` serves the repository locally and drives installed Chrome through the DevTools protocol; it checks browser MP3 and WAV decoding, CSP rejection, and example-page result invalidation. The smoke test reports a skip when Chrome is unavailable, and a skip is not a pass. The [Phase 6.4 release-readiness report](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-4-release-readiness.md) records the current evidence, browser coverage, and the recommended next version.
+`npm run verify:package` installs the actual tarball in clean temporary consumers with and without the optional MP3 peer. It checks the root and MP3 subpath exports, Node and browser condition resolution, strict TypeScript declarations, the missing-peer error contract, and real Spanish `Ñ` MP3 decoding. `npm run verify:compatibility` installs the published `morsetranslators@1.0.0` and compares runtime exports for every public entry point, default Node MP3 behavior, representative error contracts, and legacy automatic-decode statuses with the current candidate tarball. `npm run browser:smoke` serves the repository locally and drives installed Chrome through the DevTools protocol; it checks browser MP3 and WAV decoding, CSP rejection, and example-page result invalidation. The smoke test reports a skip when Chrome is unavailable, and a skip is not a pass. The [Phase 6.4 release-readiness report](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-4-release-readiness.md) records the compatibility evidence and browser coverage, and the [Phase 6.5 release checklist](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-5-release-checklist.md) defines the publication gate.
 
 ### `filterMorseAudio(audio, options)`
 
@@ -587,7 +590,7 @@ Possible future improvements include broader audio-format adapters, more robust 
 
 ## License
 
-The project’s own code is licensed under the [MIT License](LICENSE). Optional MP3 decoding uses a separately installed third-party decoder, which is not bundled in the core package. Its components have separate licensing considerations; see [third-party notices](THIRD_PARTY_NOTICES.md) and the included [mpg123 COPYING file](third-party/mpg123-COPYING.txt). Applications that distribute the optional decoder should assess the applicable terms for their distribution.
+The project’s own code is licensed under the [MIT License](LICENSE). Optional MP3 decoding uses a separately installed third-party decoder, which is not bundled in the core package. Its components have separate licensing considerations; see [third-party notices](THIRD_PARTY_NOTICES.md) and the included [mpg123 COPYING file](third-party/mpg123-COPYING.txt). Applications that distribute the optional decoder should assess the applicable terms for their distribution. The [Phase 6.5 licensing evidence report](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-5-licensing-evidence.md) records the audited artifacts and the unresolved LGPL 2.1 questions; it is engineering evidence, not legal approval, and `2.0.0` publication is blocked until a qualified maintainer or reviewer accepts those items.
 
 ### Input limits and MP3 integrity
 
