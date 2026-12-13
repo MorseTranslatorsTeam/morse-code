@@ -1,6 +1,6 @@
 {
   "name": "morsetranslators",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": false,
   "description": "A lightweight TypeScript toolkit for Morse code encoding, decoding, WAV audio generation, and audio decoding.",
   "type": "module",
@@ -27,6 +27,8 @@
   },
   "files": [
     "dist",
+    "docs/migration-2.0.md",
+    "docs/phase-6-5-licensing-evidence.md",
     "THIRD_PARTY_NOTICES.md",
     "third-party/mpg123-COPYING.txt",
     "CHANGELOG.md"

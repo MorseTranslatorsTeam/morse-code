@@ -76,6 +76,7 @@ try {
   );
   const [pack] = JSON.parse(output.slice(output.indexOf('['), output.lastIndexOf(']') + 1));
   assert(pack, 'npm pack did not return package metadata');
+  assert.equal(pack.version, '2.0.0', 'Packed tarball version must be 2.0.0');
   const tarball = join(packDirectory, pack.filename);
   const paths = new Set(pack.files.map(file => file.path));
 
@@ -86,6 +87,8 @@ try {
     'CHANGELOG.md',
     'THIRD_PARTY_NOTICES.md',
     'third-party/mpg123-COPYING.txt',
+    'docs/migration-2.0.md',
+    'docs/phase-6-5-licensing-evidence.md',
     'dist/index.js',
     'dist/index.d.ts',
     'dist/alphabet.js',
@@ -109,8 +112,14 @@ try {
     assert(paths.has(expected), `Tarball is missing ${expected}`);
   }
   for (const path of paths) {
-    for (const forbidden of ['tests/', 'docs/', 'review-draft/', 'src/', 'examples/', 'scripts/']) {
+    for (const forbidden of ['tests/', 'review-draft/', 'src/', 'examples/', 'scripts/']) {
       assert(!path.startsWith(forbidden), `Tarball includes ${path}`);
+    }
+    if (path.startsWith('docs/')) {
+      assert(
+        path === 'docs/migration-2.0.md' || path === 'docs/phase-6-5-licensing-evidence.md',
+        `Tarball includes unexpected documentation: ${path}`
+      );
     }
     assert(!path.endsWith('.wasm'), `Tarball bundles unexpected WASM: ${path}`);
   }
@@ -123,7 +132,7 @@ try {
   }
 
   const packedPackage = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  assert.equal(packedPackage.version, '1.0.0', 'Package version must stay at 1.0.0');
+  assert.equal(packedPackage.version, '2.0.0', 'Candidate package version must be 2.0.0');
   assert.deepEqual(Object.keys(packedPackage.exports), [
     '.',
     './mp3',
