@@ -29,6 +29,7 @@
     "dist",
     "docs/migration-2.0.md",
     "docs/phase-6-5-licensing-evidence.md",
+    "docs/phase-6-6-lgpl-wasm-audit.md",
     "THIRD_PARTY_NOTICES.md",
     "third-party/mpg123-COPYING.txt",
     "CHANGELOG.md"
@@ -40,6 +41,7 @@
     "typecheck:examples": "tsc -p tsconfig.examples.json",
     "verify:package": "npm run build && node scripts/verify-package.mjs",
     "verify:compatibility": "npm run build && node scripts/verify-compatibility.mjs",
+    "audit:mpg123-wasm": "node scripts/audit-mpg123-wasm.mjs",
     "browser:smoke": "npm run build && node scripts/browser-smoke.mjs",
     "prepack": "npm run build"
   },

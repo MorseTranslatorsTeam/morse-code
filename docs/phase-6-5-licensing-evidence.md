@@ -12,6 +12,10 @@ distribution strategy.
 
 Audit date: 2026-12-13.
 
+Phase 6.6 adds a byte-identical WASM rebuild and a distribution-model review package:
+see [phase-6-6-lgpl-wasm-audit.md](phase-6-6-lgpl-wasm-audit.md). The Phase 6.6
+evidence resolves the binary reproducibility gap but does not provide legal clearance.
+
 ## Audit scope and version boundary
 
 This audit covers only the exact artifacts identified below:
@@ -78,10 +82,11 @@ license file. The only MIT declaration is the `license` field in `package.json`.
 - This repository's `third-party/mpg123-COPYING.txt` has SHA-256 `2d4a13fd7c8ba90aa38eb4ee4895d668a05f10909b8ee603b3b4f12a2387d2e6`; after normalizing trailing spaces and tabs, it is line-for-line equal to the upstream text.
 - `src/EmscriptenWasm.js` is marked as auto-generated and embeds a compressed WebAssembly module as a `dynEncode` string. The upstream `Makefile` contains the `mpg123-decoder` build target, the submodule path, Emscripten flags, and the `COMPRESSION_ITERATIONS=464` minification step.
 
-The file-to-upstream correspondence is verified. The **binary-to-source rebuild is
-not** independently reproduced. No one has demonstrated in this phase that the
-published WASM payload was built from exactly submodule commit `08247b31...` with the
-documented flags.
+The file-to-upstream correspondence is verified. Phase 6.6 independently rebuilt the
+published WASM from this source revision with Emscripten 4.0.7 and obtained a
+byte-identical 99,479-byte module. See
+[phase-6-6-lgpl-wasm-audit.md](phase-6-6-lgpl-wasm-audit.md) for the build record and
+SHA-256 comparison. The JavaScript compression/minification layer was not re-run.
 
 ## `@wasm-audio-decoders/common@9.0.7`
 
@@ -104,19 +109,24 @@ in the npm package. The tarball has no license file. The included `puff` README,
 contains or links the library, the unresolved review must address at least:
 
 1. **Notices**: the LGPL 2.1 text and copyright notices must accompany the distribution. The `mpg123-decoder` npm tarball does not include them, so a downstream distributor may need to add them.
-2. **Corresponding source**: the exact `libmpg123` source revision and build scripts must be made available in the form required by LGPL 2.1. The submodule commit is identified, but the published WASM has not been reproduced from it.
+2. **Corresponding source**: the exact `libmpg123` source revision and build scripts must be made available in the form required by LGPL 2.1. Phase 6.6 reproduced the published WASM byte-for-byte from the recorded submodule commit; the remaining question is how the source and build materials will be delivered to recipients.
 3. **Relinking / replacement**: the distributor must determine how a recipient can modify the LGPL-covered library and relink or replace it in the distributed form, especially for a browser bundle that embeds WASM.
 4. **Modification status**: the upstream build materials identify generated and modified components, including the modified `puff` copy. The notice package must describe those modifications accurately.
 5. **Interaction with the MIT-licensed wrapper**: the review must distinguish the MIT-licensed JavaScript wrapper from the LGPL-covered native library and document which obligations apply to each artifact.
 
-## Remaining gaps and publication gate
+## Resolved and remaining gaps
 
-Unresolved:
+Resolved in Phase 6.6:
+
+- The published WASM payload was rebuilt byte-for-byte from the recorded
+  `libmpg123` source revision with the documented Emscripten version.
+
+Still unresolved:
 
 - No qualified legal/maintainer review has accepted the LGPL 2.1 plan.
-- The published WASM payload has not been independently rebuilt from the recorded `libmpg123` source revision.
 - The npm tarball does not include a standalone license text for the MIT wrapper.
 - The downstream notice/source-offer package for a bundled browser application has not been drafted or reviewed.
+- The browser-bundle relinking/replacement method has not been accepted by a reviewer.
 
 Because these gaps remain, **do not publish `morsetranslators@2.0.0`**. Completing the
 release candidate does not constitute licensing clearance.
