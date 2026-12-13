@@ -574,6 +574,18 @@ Optional `Mp3Limits` arguments set `maxInputBytes` (default 16 MiB) and `maxFram
 
 The optional `mpg123-decoder@1.0.3` package is a mixed-license distribution whose upstream `package.json` declares MIT for its wrapper code while embedding a `libmpg123` WebAssembly binary under [LGPL 2.1](https://www.mpg123.de/) (plus transitive Apache-2.0, zlib-style, and MIT components); see [Distribution and Licensing Boundaries](#distribution-and-licensing-boundaries) and [third-party notices](THIRD_PARTY_NOTICES.md) before bundling or redistributing it. See [Node.js example](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/examples/node-mp3.mjs) (`node examples/node-mp3.mjs input.mp3 20`) and [browser example](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/examples/browser-mp3.html). Build first; serve the repository over HTTP for the browser example so its local import map can load the installed package. Bundled applications should resolve the optional dependency with their bundler.
 
+### Input limits and MP3 integrity
+
+`parseWav`, `decodeWav`, and `decodeWavAuto` accept `maxInputBytes` (default 64 MiB) and `maxFrames` (default 16,000,000), checked before PCM allocation. Use smaller limits for untrusted files. MP3 limits also accept `maxConcurrent` (default 2 concurrent calls per module instance); applications should additionally control concurrency across workers and processes.
+
+MP3 results expose `integrity`: `declared-length-verified` means the MPEG frame count matches a Xing/Info declaration; `unverifiable` means no such count was available. These checks cannot prove the audio is complete or undamaged. Detectable incomplete frames and declared-length mismatches throw `RangeError`. Decoding accuracy is not guaranteed.
+
+### Analysis and MP3 adapter limits
+
+`maxAnalysisWindows` limits RMS windows (default 1,000,000); exceeding it throws `RangeError`. MP3 manual and automatic decode accept `maxInputBytes` and `maxFrames` in their options or third-argument limits; if both specify a limit, the smaller value applies. For overlapping MP3 decodes in one module instance, the smallest `maxConcurrent` among active calls and the new call applies until those calls finish. Separate module instances, workers and processes have independent limits.
+
+The MP3 frame scanner accepts an initial ID3v2 tag and a trailing ID3v1 tag. Trailing APEv2 and other non-ID3v1 metadata are not supported and are rejected. Xing/Info frame count is checked when available; VBRI counts are not checked.
+
 ## Current limitations
 
 - The core library does not provide a dedicated browser playback API. The browser example uses native HTML audio controls to play generated WAV files.
@@ -599,7 +611,7 @@ The project's own code is licensed under the [MIT License](LICENSE). Optional MP
 
 Because `morsetranslators` does not bundle the optional MP3 decoder, licensing obligations depend on which artifacts are actually delivered and in which distribution model:
 
-- **Model A — Core `morsetranslators` npm tarball**: Contains only MIT-licensed project code, TypeScript declarations, and documentation. It does **not** include `mpg123-decoder`, `@wasm-audio-decoders/common`, or any LGPL `libmpg123` WASM payload. `mpg123-decoder` is declared strictly as an optional peer dependency (`peerDependenciesMeta.mpg123-decoder.optional: true`) and is not installed automatically by `npm install morsetranslators`. Installing the core package alone does not mean this project distributes the decoder.
+- **Model A — Core `morsetranslators` npm tarball**: Contains MIT-licensed project code, TypeScript declarations, documentation, and [third-party/mpg123-COPYING.txt](third-party/mpg123-COPYING.txt) (the LGPL 2.1 license text included solely as license reference material). It does **not** include any `libmpg123` implementation code, `mpg123-decoder`, `@wasm-audio-decoders/common`, or WASM payload. `mpg123-decoder` is declared strictly as an optional peer dependency (`peerDependenciesMeta.mpg123-decoder.optional: true`) and is not installed automatically by `npm install morsetranslators`. Installing the core package alone does not mean this project distributes the decoder.
 - **Model B1 — Local or server-side Node.js execution only**: Applies **only** when a user separately installs `mpg123-decoder` (distributed by its upstream publisher via the npm registry) and executes it locally or inside a Node.js backend **without transmitting the decoder itself to end users** (for example, a backend service that decodes audio server-side and returns decoded text or JSON).
 - **Model B2 — Packaged Node.js / Electron applications**: Applications that bundle or redistribute `node_modules` or `mpg123-decoder` (such as Electron apps, container images, or single-executable binaries) convey those third-party components themselves. The actual distributor must assess applicable licenses, copyright/license notices, corresponding source obligations, and unresolved upstream provenance questions.
 - **Model C — Browser applications serving JS/WASM**: Any browser application that bundles `mpg123-decoder`/WASM into a JS bundle or split chunk, or serves decoder JS/WASM assets from a server to users' browsers, falls under **Model C**. **Hosting on a private server does not change this classification** if the browser receives the decoder JS/WASM.
@@ -610,15 +622,3 @@ Important caveats:
 - Engineering mechanisms such as `package.json` `overrides` or bundler aliases are configuration techniques only; they do **not** by themselves prove compliance with LGPL 2.1 Section 6(a) or substitute for complete corresponding source, relinkable materials, and notices.
 - This project does **not** provide a turnkey compliance package or legal clearance for Models B2, C, or D.
 - For component-level evidence, unresolved gaps, and full risk analysis, read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [docs/phase-6-7-internal-license-review.md](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-7-internal-license-review.md).
-
-### Input limits and MP3 integrity
-
-`parseWav`, `decodeWav`, and `decodeWavAuto` accept `maxInputBytes` (default 64 MiB) and `maxFrames` (default 16,000,000), checked before PCM allocation. Use smaller limits for untrusted files. MP3 limits also accept `maxConcurrent` (default 2 concurrent calls per module instance); applications should additionally control concurrency across workers and processes.
-
-MP3 results expose `integrity`: `declared-length-verified` means the MPEG frame count matches a Xing/Info declaration; `unverifiable` means no such count was available. These checks cannot prove the audio is complete or undamaged. Detectable incomplete frames and declared-length mismatches throw `RangeError`. Decoding accuracy is not guaranteed.
-
-### Analysis and MP3 adapter limits
-
-`maxAnalysisWindows` limits RMS windows (default 1,000,000); exceeding it throws `RangeError`. MP3 manual and automatic decode accept `maxInputBytes` and `maxFrames` in their options or third-argument limits; if both specify a limit, the smaller value applies. For overlapping MP3 decodes in one module instance, the smallest `maxConcurrent` among active calls and the new call applies until those calls finish. Separate module instances, workers and processes have independent limits.
-
-The MP3 frame scanner accepts an initial ID3v2 tag and a trailing ID3v1 tag. Trailing APEv2 and other non-ID3v1 metadata are not supported and are rejected. Xing/Info frame count is checked when available; VBRI counts are not checked.
