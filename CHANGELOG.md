@@ -18,7 +18,7 @@
 - Compare runtime exports for the root and all three MP3 entry points, default Node MP3 manual/automatic decoding, representative error contracts, all legacy automatic-decode statuses, and MP3 subpath TypeScript compatibility against 1.0.0.
 - Restore the 1.0.0 missing-options contract for `decodeWav()`: invalid WAV input without an options object throws `RangeError` again instead of `TypeError`.
 - Fix the browser MP3 example so changing the profile clears stale results and invalidates in-flight requests.
-- Recommend a major next version for strict TypeScript source compatibility: `ambiguous-morse` adds a result branch that breaks exhaustive switches, and `supported: false` candidates now require `reason`. Default runtime behavior is unchanged.
+- Recommend a major next version for strict TypeScript source compatibility: `ambiguous-morse` adds a result branch that breaks exhaustive switches, and `supported: false` candidates now require `reason`. The default International Profile mappings and results for valid input remain unchanged, while input normalization, accepted aliases, and error diagnostics changed earlier in the 2.0 line.
 - Add opt-in text profiles for extended punctuation, historical Spanish and
   German extensions, and limited community-documented French and Portuguese
   subsets.

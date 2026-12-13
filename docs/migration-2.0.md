@@ -21,6 +21,7 @@ accented input being rejected should review those changes.
 | Input normalization | No NFC normalization | NFC canonical equivalence | Review invalid-input assumptions |
 | Typographic aliases | Limited | `’`, `–`, `−`, `“`, `”`, and `×` accepted as input aliases | Only if exact accepted-input behavior matters |
 | Unsupported-character errors | Basic message | Adds normalized character, code point, and UTF-16 offset | Yes, if matching exact error strings |
+| Invalid Morse errors | Basic message | Keeps `RangeError` but adds the selected profile name | Yes, if matching exact error strings |
 | `decodeWavAuto()` statuses | Five statuses | Five legacy statuses plus `ambiguous-morse` | Yes, for exhaustive TypeScript switches |
 | Unsupported automatic candidates | `{ supported: false }` | `{ supported: false, reason, ... }` | Yes, for TypeScript construction or direct narrowing |
 | Text profiles | Not available | Optional `profile` option | No, unless adopting profiles |
@@ -30,6 +31,13 @@ accented input being rejected should review those changes.
 
 The typographic aliases only affect input. Decoded output still uses the canonical
 ASCII characters, and `×` still encodes as `X`.
+
+Invalid Morse input remains a `RangeError`, but the message now identifies the profile.
+For example, `decode('........')` reports:
+
+```text
+Invalid Morse code: "........" for profile "international"
+```
 
 ## 1. Handle `ambiguous-morse` in exhaustive switches
 
@@ -77,7 +85,7 @@ function describe(result: MorseAutoDecodeResult): string {
     case 'decoded':
       return result.text;
     case 'ambiguous':
-      return result.candidates.map(describeCandidate).join(', ');
+      return result.candidates.map(candidate => candidate.morse).join(', ');
     case 'ambiguous-morse':
       return result.ambiguous
         .map(candidate => candidate.characters.join(' / '))
@@ -164,6 +172,8 @@ Profiles remain opt-in. Omitting `profile` keeps every text, timing, WAV, and MP
 on the default `international` character set:
 
 ```ts
+import { encode } from 'morsetranslators';
+
 encode('Mañana');                    // RangeError in international
 encode('Mañana', { profile: 'spanish' });
 ```
@@ -175,7 +185,8 @@ The following additive APIs are available if needed:
 - Operational-signal and prosign lookup/encoding helpers.
 - `ambiguous-morse` and candidate `reason` metadata from automatic decoding.
 
-No migration is required to keep using the 1.x default behavior.
+No API migration is required to keep using the default `international` profile, but
+review the input-normalization, alias, and error-message changes described above.
 
 ## 4. Entry points and the optional MP3 peer
 
@@ -190,19 +201,24 @@ import { decodeMp3 as decodeMp3Browser } from 'morsetranslators/mp3/browser';
 void [encode, decode, decodeMp3, decodeMp3Node, decodeMp3Browser];
 ```
 
-MP3 support still requires the separately installed optional peer:
+MP3 support still requires the separately installed optional peer. The `2.0.0`
+installation command becomes valid only after the package is published:
 
 ```sh
-npm install morsetranslators@2.0.0
+npm install morsetranslators@2.0.0   # after publication
 npm install mpg123-decoder@1.0.3
 ```
+
+Until publication, install the reviewed candidate tarball or continue using the
+published `1.0.0`.
 
 The core package does not bundle the MP3 decoder or its WASM. Review the third-party
 notices and licensing evidence before distributing a bundled application.
 
-## 5. Verification after upgrading
+## 5. Maintainer verification (repository only)
 
-Recommended checks:
+The following commands are maintenance scripts for this repository. They are not
+published npm scripts and are not expected to exist in a consumer application:
 
 ```sh
 npm test
@@ -211,6 +227,9 @@ npm run typecheck:examples
 npm run verify:package
 npm run verify:compatibility
 ```
+
+After upgrading an application, run that application's own test and build pipeline.
+There is no consumer-side `verify:package` or `verify:compatibility` command.
 
 `verify:compatibility` installs published `1.0.0` and the current candidate tarball,
 compares runtime behavior and declarations, and reports the deliberate TypeScript
