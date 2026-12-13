@@ -57,6 +57,7 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.PINNED_NODE_VERSION }}
+          package-manager-cache: false
 
       - name: Pin npm CLI
         run: |
@@ -225,9 +226,10 @@ jobs:
           fi
 
       - name: Setup pinned Node.js (npm cache disabled)
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.PINNED_NODE_VERSION }}
+          package-manager-cache: false
 
       - name: Pin npm CLI for Trusted Publishing and Staged Publishing
         run: |
@@ -241,7 +243,7 @@ jobs:
           fi
 
       - name: Download verified tarball artifact (no repository checkout)
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: ${{ env.ARTIFACT_NAME }}
           path: ${{ runner.temp }}/stage-artifact
