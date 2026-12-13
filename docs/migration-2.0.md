@@ -1,9 +1,16 @@
 # Migrating from 1.x to 2.0
 
-`morsetranslators@2.0.0` keeps the existing default International Morse runtime
-behavior. The major version is required by two TypeScript declaration changes in the
-automatic audio-decoding result types. JavaScript consumers that only read decoded
-text are not required to change their runtime calls.
+`morsetranslators@2.0.0` keeps the existing supported International Morse mappings
+and the default text and audio results for valid input. The major version is required
+by two TypeScript declaration changes in the automatic audio-decoding result types.
+JavaScript consumers that only read decoded text do not need to change their runtime
+calls.
+
+The 2.0 line also includes intentional input-handling improvements that landed after
+published `1.0.0`: NFC normalization, typographic aliases, richer unsupported-character
+diagnostics, optional text profiles, and additive operational-signal/prosign APIs.
+Most consumers are unaffected, but code that depends on exact error strings or on
+accented input being rejected should review those changes.
 
 ## Change summary
 
@@ -11,11 +18,18 @@ text are not required to change their runtime calls.
 | --- | --- | --- | --- |
 | Default `encode()` / `decode()` | International Morse | Unchanged | No |
 | Text and WAV APIs | Existing behavior | Unchanged | No |
+| Input normalization | No NFC normalization | NFC canonical equivalence | Review invalid-input assumptions |
+| Typographic aliases | Limited | `’`, `–`, `−`, `“`, `”`, and `×` accepted as input aliases | Only if exact accepted-input behavior matters |
+| Unsupported-character errors | Basic message | Adds normalized character, code point, and UTF-16 offset | Yes, if matching exact error strings |
 | `decodeWavAuto()` statuses | Five statuses | Five legacy statuses plus `ambiguous-morse` | Yes, for exhaustive TypeScript switches |
 | Unsupported automatic candidates | `{ supported: false }` | `{ supported: false, reason, ... }` | Yes, for TypeScript construction or direct narrowing |
 | Text profiles | Not available | Optional `profile` option | No, unless adopting profiles |
+| Operational signals and prosigns | Not available | Additive lookup and encoding helpers | No |
 | MP3 entry points | `/mp3`, `/mp3/node`, `/mp3/browser` | Unchanged | No |
 | Package format | ESM, Node.js >=22 | Unchanged | No |
+
+The typographic aliases only affect input. Decoded output still uses the canonical
+ASCII characters, and `×` still encodes as `X`.
 
 ## 1. Handle `ambiguous-morse` in exhaustive switches
 
@@ -24,6 +38,10 @@ decode status is handled:
 
 ```ts
 import type { MorseAutoDecodeResult } from 'morsetranslators';
+
+function assertNever(value: never): never {
+  throw new Error(String(value));
+}
 
 function describe(result: MorseAutoDecodeResult): string {
   switch (result.status) {
@@ -52,6 +70,8 @@ mean different things:
 Add explicit handling:
 
 ```ts
+import type { MorseAutoDecodeResult } from 'morsetranslators';
+
 function describe(result: MorseAutoDecodeResult): string {
   switch (result.status) {
     case 'decoded':
@@ -67,26 +87,27 @@ function describe(result: MorseAutoDecodeResult): string {
     case 'no-signal':
     case 'no-match':
       return result.status;
+    default:
+      return `Unhandled decode status: ${String(result)}`;
   }
 }
 ```
 
-For forward-compatible code, keep a default branch instead of `assertNever`:
-
-```ts
-default:
-  return `Unhandled decode status: ${String(result)}`;
-```
-
-The default branch lets a future additive status compile without changing every
-consumer immediately.
+Keep the default branch in forward-compatible code. It lets a future additive status
+compile without changing every consumer immediately. If the switch is intentionally
+exhaustive, leave out the default branch and handle every current status explicitly.
 
 ## 2. Handle candidate `reason` for unsupported results
 
 The `supported: false` branch now includes a required discriminator:
 
 ```ts
-type MorseAutoDecodeCandidate = MorseWpmCandidate & (
+import type {
+  MorseDecodeCandidate,
+  MorseWpmCandidate
+} from 'morsetranslators';
+
+type CandidateShape = MorseWpmCandidate & (
   | { supported: true; text: string }
   | { supported: false; reason: 'unsupported-morse' }
   | {
@@ -97,9 +118,18 @@ type MorseAutoDecodeCandidate = MorseWpmCandidate & (
 );
 ```
 
+The package exports this shape as `MorseAutoDecodeCandidate`.
+
 Consumers that construct a candidate literal must add `reason`:
 
 ```ts
+import type {
+  MorseAutoDecodeCandidate,
+  MorseWpmCandidate
+} from 'morsetranslators';
+
+declare const timingCandidate: MorseWpmCandidate;
+
 const candidate: MorseAutoDecodeCandidate = {
   ...timingCandidate,
   supported: false,
@@ -110,6 +140,8 @@ const candidate: MorseAutoDecodeCandidate = {
 Consumers that only read the value can narrow it:
 
 ```ts
+import type { MorseAutoDecodeCandidate } from 'morsetranslators';
+
 function describeCandidate(candidate: MorseAutoDecodeCandidate): string {
   if (candidate.supported) return candidate.text;
 
@@ -152,8 +184,10 @@ The public entry points are unchanged:
 ```ts
 import { encode, decode } from 'morsetranslators';
 import { decodeMp3 } from 'morsetranslators/mp3';
-import { decodeMp3 } from 'morsetranslators/mp3/node';
-import { decodeMp3 } from 'morsetranslators/mp3/browser';
+import { decodeMp3 as decodeMp3Node } from 'morsetranslators/mp3/node';
+import { decodeMp3 as decodeMp3Browser } from 'morsetranslators/mp3/browser';
+
+void [encode, decode, decodeMp3, decodeMp3Node, decodeMp3Browser];
 ```
 
 MP3 support still requires the separately installed optional peer:

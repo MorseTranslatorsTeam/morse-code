@@ -12,6 +12,21 @@ distribution strategy.
 
 Audit date: 2026-12-13.
 
+## Audit scope and version boundary
+
+This audit covers only the exact artifacts identified below:
+
+- `mpg123-decoder@1.0.3`
+- `@wasm-audio-decoders/common@9.0.7`
+- the `libmpg123` source revision recorded for that `mpg123-decoder` release
+
+The package declares the optional peer range `mpg123-decoder@^1.0.3`. That range
+allows future 1.x releases that were not inspected here. This evidence is not
+transferable to another version, another tarball, or another resolved dependency
+graph. Any change to the installed MP3 decoder version requires a fresh audit before
+publication or redistribution. The version range expresses compatibility intent, not
+licensing clearance.
+
 ## Distribution boundary in this repository
 
 `morsetranslators` is MIT-licensed. The core package does not bundle
