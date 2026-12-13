@@ -508,12 +508,17 @@ try {
 ```bash
 npm ci                       # Install the locked development dependencies
 npm test                     # Run the Vitest suite
-npm run build                # Build JavaScript and TypeScript declarations
+npm run clean                # Remove the generated dist directory
+npm run build                # Clean, then build JavaScript and TypeScript declarations
 npm run typecheck:examples   # Type-check example code without emitting files
 npm run verify:package       # Build, pack, install, and test a clean consumer
+npm run verify:compatibility # Compare the tarball with the published 1.0.0 API
+npm run browser:smoke        # Optional real-Chrome MP3/WAV/CSP smoke test
 ```
 
 `npm pack` runs the build first via the `prepack` script. This does not publish the package.
+
+`npm run verify:package` installs the actual tarball in clean temporary consumers with and without the optional MP3 peer. It checks the root and MP3 subpath exports, Node and browser condition resolution, strict TypeScript declarations, the missing-peer error contract, and real Spanish `Ñ` MP3 decoding. `npm run verify:compatibility` installs the published `morsetranslators@1.0.0` and compares runtime exports for every public entry point, default Node MP3 behavior, representative error contracts, and legacy automatic-decode statuses with the current tarball. `npm run browser:smoke` serves the repository locally and drives installed Chrome through the DevTools protocol; it checks browser MP3 and WAV decoding, CSP rejection, and example-page result invalidation. The smoke test reports a skip when Chrome is unavailable, and a skip is not a pass. The [Phase 6.4 release-readiness report](https://github.com/MorseTranslatorsTeam/morse-code/blob/main/docs/phase-6-4-release-readiness.md) records the current evidence, browser coverage, and the recommended next version.
 
 ### `filterMorseAudio(audio, options)`
 

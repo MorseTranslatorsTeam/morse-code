@@ -7,7 +7,7 @@ import type { MorseAudioDecodeOptions, MorseAudioDecodeResult, WavAudioData } fr
 
 /** Decode clean integer PCM WAV with an explicitly supplied WPM. */
 export function decodeWav(input: Uint8Array, options: MorseAudioDecodeOptions): MorseAudioDecodeResult {
-  const profile = resolveProfile(options.profile);
+  const profile = resolveProfile(options?.profile);
   const audio = parseWav(input, options);
   return decodePcmWithProfile(audio, options, profile);
 }
